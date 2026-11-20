@@ -32,6 +32,29 @@
     return append(el, children);
   }
 
+  /**
+   * Like replace(), but moving none of the elements that are in their place
+   * already: what is new goes in, what is gone comes out, and the browser
+   * has nothing to work out again for the rest. Elements only.
+   */
+  function reconcile(el, ...children) {
+    const next = children.flat(Infinity).filter((child) => child !== null && child !== undefined && child !== false);
+    const keep = new Set(next);
+    let at = el.firstChild;
+    const drop = () => {
+      const gone = at;
+      at = at.nextSibling;
+      gone.remove();
+    };
+    for (const child of next) {
+      while (at && !keep.has(at)) drop();
+      if (child === at) at = at.nextSibling;
+      else el.insertBefore(child, at);
+    }
+    while (at) drop();
+    return el;
+  }
+
   /** h('p', { class: 'note' }, 'Text', h('a', { href }, 'link')) */
   function h(tag, props, ...children) {
     const el = document.createElement(tag);
@@ -90,6 +113,65 @@
     }
   }
 
+  /** Whether an element is drawn, so that a copy takes its text: not display: none, nor visibility: hidden. */
+  function shows(el) {
+    return el.getClientRects().length > 0 && getComputedStyle(el).visibility === 'visible';
+  }
+
+  /**
+   * The most a triple-click's selection may hold to lose the break after it:
+   * a film's name, the result's title, a DX number or a table's cell has a
+   * few text nodes and fewer characters. Anything larger, as most
+   * paragraphs are, keeps the selection the browser made.
+   */
+  const SHORT = { texts: 8, characters: 200 };
+
+  /**
+   * The text nodes of `range`, from the one it starts in, if it has no more
+   * than SHORT.texts; otherwise null. Only the range's own nodes are looked at.
+   */
+  function shortTexts(range) {
+    const first = range.startContainer;
+    if (first.nodeType !== Node.TEXT_NODE) return null;
+    const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    walk.currentNode = first;
+    const texts = [];
+    for (let node = first; node && range.intersectsNode(node); node = walk.nextNode()) {
+      if (texts.length === SHORT.texts) return null;
+      texts.push(node);
+    }
+    return texts;
+  }
+
+  /**
+   * A triple-click selects a paragraph, and Chrome and Safari take the line
+   * break after it along (in a table, the tab to the next cell), up to where
+   * the next paragraph starts: a copy then ends in it. Where the paragraph
+   * is one short line (SHORT), such as a film's name, the selection ends at
+   * its last character that shows instead, once the click is done.
+   */
+  function trimTripleClicks() {
+    document.addEventListener('click', (e) => {
+      const selection = getSelection();
+      if (e.detail < 3 || selection.isCollapsed) return;
+      const range = selection.getRangeAt(0);
+      const texts = shortTexts(range);
+      // What a copy takes, the break after it aside: one line, of a few words.
+      const words = texts && selection.toString().trimEnd();
+      if (!words || words.length > SHORT.characters || words.includes('\n')) return;
+      for (let i = texts.length - 1; i >= 0; i--) {
+        const node = texts[i];
+        const from = node === range.startContainer ? range.startOffset : 0;
+        const to = node === range.endContainer ? range.endOffset : node.length;
+        const last = node.data.slice(from, to).search(/\S\s*$/);
+        if (last >= 0 && shows(node.parentElement)) {
+          selection.setBaseAndExtent(range.startContainer, range.startOffset, node, from + last + 1);
+          return;
+        }
+      }
+    });
+  }
+
   root.DX = root.DX || {};
-  root.DX.dom = { h, s, append, replace, icon, focusVisible };
+  root.DX.dom = { h, s, append, replace, reconcile, icon, focusVisible, trimTripleClicks };
 })(globalThis);

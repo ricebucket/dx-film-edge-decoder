@@ -351,6 +351,53 @@ export const MUTANTS = [
     fails: e2e('photo', 'label beside the photo takes'),
   },
 
+  // ---- The cells that are the same on every film: the start and stop patterns, and the unassigned cells
+  {
+    name: 'an unassigned cell can be changed again (the codec)',
+    change: [['site/js/dx-codec.js', "          editable: f.kind !== 'fixed' && f.kind !== 'blank',\n", "          editable: f.kind !== 'fixed',\n"]],
+    fails: unit('codec', 'says which cells can be changed'),
+  },
+  {
+    name: 'an unassigned cell can be changed again (the strip): a click, a key or a stroke puts a bar in it',
+    change: [['site/js/dx-codec.js', "          editable: f.kind !== 'fixed' && f.kind !== 'blank',\n", "          editable: f.kind !== 'fixed',\n"]],
+    fails: e2e('decoder', 'the two unassigned cells take no bar'),
+  },
+  {
+    name: 'an address can put a bar in a cell that is the same on every film',
+    change: [['site/js/app.js', "    codec.layout(format).map((c) => (c.editable ? cells[c.cell - 1] : String(c.fixed))).join('');\n", "    cells;\n"]],
+    fails: e2e('decoder', 'the two unassigned cells take no bar'),
+  },
+  {
+    name: 'an unassigned cell on the strip is named as a cell of the start and stop patterns is',
+    change: [['site/js/ui-strip.js', "c.editable ? null : c.kind === 'blank' ? t('Unassigned: always empty') : t('Same on every film'),", "c.editable ? null : t('Same on every film'),"]],
+    fails: e2e('decoder', 'cells 14 and 26 are called unassigned'),
+  },
+  {
+    name: 'the photo reader gives a reading with a bar where every film has a gap',
+    change: [['site/js/dx-image.js', '    return offered(reading);\n', '    return reading;\n']],
+    fails: unit('image', 'a bar where every film has a gap, as a speck of dirt leaves'),
+  },
+  {
+    name: 'the photo reader takes a scratched-off start or stop bar for a bar where there is none, and gives no reading',
+    change: [['site/js/dx-image.js', '.some((c) => c.fixed === 0 && reading.bits[c.cell - 1] === \'1\')) return reading;', '.some((c) => c.fixed !== null && Number(reading.bits[c.cell - 1]) !== c.fixed)) return reading;']],
+    fails: unit('image', 'a start or stop bar scratched off still reads'),
+  },
+  {
+    name: 'the photo reader says nothing of where it looked when it gives no reading for such a bar',
+    change: [['site/js/dx-image.js', "reason: reading.elevenBars ? 'eleven' : 'extra-bar', format, reversed, polarity, slope, clockY, x0, unit, cells, clockScore };", "reason: reading.elevenBars ? 'eleven' : 'extra-bar' };"]],
+    fails: unit('image', 'a bar where every film has a gap, as a speck of dirt leaves'),
+  },
+  {
+    name: 'a 7-bar reading that may be a cut-off 11-bar code, and has such a bar, is refused without the advice for a code cut off',
+    change: [['site/js/dx-image.js', "reason: reading.elevenBars ? 'eleven' : 'extra-bar', format,", "reason: 'extra-bar', format,"]],
+    fails: unit('image', 'boxed too tightly to read either way'),
+  },
+  {
+    name: 'the photo panel has no words for a reading refused for such a bar',
+    change: [['site/js/ui-photo.js', "    'extra-bar': t('A valid code could not be read: a bar is where none belongs.'),\n", '']],
+    fails: e2e('photo', 'a bar where every film has a gap is no code to the reader'),
+  },
+
   // ---- The photo reader
   {
     name: 'the strip watches its scroller for its width again',
@@ -499,8 +546,18 @@ export const MUTANTS = [
   },
   {
     name: 'code list: one product is counted as "products"',
-    change: [['site/js/ui-reference.js', "? i18n.plural(rows.length, '{n} registered product.', '{n} registered products.')", "? t('{n} registered products.', { n: rows.length })"]],
+    change: [['site/js/ui-reference.js', "? i18n.plural(shown, '{n} registered product.', '{n} registered products.')", "? t('{n} registered products.', { n: shown })"]],
     fails: e2e('lookup', 'counts what its filters leave'),
+  },
+  {
+    name: 'code list: the status menu hides no row',
+    change: [['site/js/ui-reference.js', "\n          || (st !== '' && p.status !== (st === 'live' ? 'in-use' : 'discontinued'));", ';']],
+    fails: e2e('lookup', 'shows the rows of the whole list that it matches'),
+  },
+  {
+    name: 'code list: every filter change makes its rows anew',
+    change: [['site/js/ui-reference.js', '      reset.hidden = whole;\n', '      reset.hidden = whole;\n      tbody.replaceChildren(...listed.filter(({ row }) => !row.hidden).map(({ p }) => rowFor(p)));\n']],
+    fails: e2e('lookup', 'no row is made again'),
   },
   {
     name: 'code list: nothing matching names no filter',
@@ -640,6 +697,16 @@ export const MUTANTS = [
     fails: e2e('site', 'source tags are one width'),
   },
   {
+    name: 'a status that is over stands on the gray of the source tags again',
+    change: [['site/css/style.css', '  background: var(--gone-soft);\n  color: var(--gone);\n', '  background: var(--tint);\n  color: var(--ink-2);\n']],
+    fails: e2e('site', 'stands on a violet gray of its own'),
+  },
+  {
+    name: 'a status that is over keeps its light bubble in the dark theme',
+    change: [['site/css/style.css', '  background: var(--gone-soft);\n  color: var(--gone);\n', '  background: #e6e1f0;\n  color: #574a73;\n']],
+    fails: e2e('site', 'stands on a violet gray of its own'),
+  },
+  {
     name: 'a line under the strip is back, told to screen readers',
     change: [['site/index.html', '          <div class="strip-host" id="strip"></div>\n', '          <div class="strip-host" id="strip"></div>\n          <p class="visually-hidden" aria-live="polite">Valid code.</p>\n']],
     fails: e2e('decoder', 'nothing under the strip says what the code reads as'),
@@ -689,7 +756,7 @@ export const MUTANTS = [
   },
   {
     name: 'the result: a button that copies a link is back',
-    change: [['site/js/ui-result.js', "        h('div', null, side)),", "        h('div', null, side, h('button', { type: 'button', class: 'tool' }, 'Copy link'))),"]],
+    change: [['site/js/ui-result.js', '    reconcile(kept.side, readouts(d));', "    reconcile(kept.side, readouts(d), h('button', { type: 'button', class: 'tool' }, 'Copy link'));"]],
     fails: e2e('decoder', 'has no button that copies a link'),
   },
   {
@@ -741,6 +808,81 @@ export const MUTANTS = [
     name: "a name's period is doubled by a Chinese period",
     change: [['site/js/ui-result.js', "return words.endsWith('.') ? pieces : pieces.concat(mark);", "return mark === '.' && words.endsWith('.') ? pieces : pieces.concat(mark);"]],
     fails: e2e('i18n', 'a name that ends in a period'),
+  },
+  {
+    name: 'a triple-click on a short line of the decoder page selects the line break after it too',
+    change: [['site/js/app.js', '    DX.dom.trimTripleClicks();\n', '']],
+    fails: e2e('site', 'a triple-click on a short line'),
+  },
+  {
+    name: 'a triple-click on a short line of the sources page selects the line break after it too',
+    change: [['site/js/sources.js', '  globalThis.DX.dom.trimTripleClicks();\n', '']],
+    fails: e2e('site', 'a triple-click on a short line'),
+  },
+  {
+    name: 'a triple-click on a short line selects up to text that is not drawn',
+    change: [['site/js/ui-dom.js', 'return el.getClientRects().length > 0 && getComputedStyle', 'return getComputedStyle']],
+    fails: e2e('site', 'a triple-click on a short line'),
+  },
+  {
+    name: 'a triple-click on a short line selects up to text hidden with visibility: hidden',
+    change: [['site/js/ui-dom.js', " && getComputedStyle(el).visibility === 'visible'", '']],
+    fails: e2e('site', 'a triple-click on a short line'),
+  },
+  {
+    name: 'a triple-click takes the break off a paragraph of any length',
+    change: [['site/js/ui-dom.js', 'const SHORT = { texts: 8, characters: 200 };', 'const SHORT = { texts: 8, characters: 2000 };']],
+    fails: e2e('site', 'a triple-click on a short line'),
+  },
+  {
+    name: 'a triple-click takes the break off a selection of any number of text nodes',
+    change: [['site/js/ui-dom.js', 'const SHORT = { texts: 8, characters: 200 };', 'const SHORT = { texts: 1000, characters: 200 };']],
+    fails: e2e('site', 'a triple-click on a short line'),
+  },
+  {
+    name: 'a triple-click takes the break off a selection of several lines',
+    change: [['site/js/ui-dom.js', " || words.includes('\\n')) return;", ') return;']],
+    fails: e2e('site', 'a triple-click on a short line'),
+  },
+  {
+    name: 'the result is drawn anew as a whole by every edit, its list of films moved into it',
+    change: [['site/js/ui-result.js', '    if (!kept || kept.grid.parentNode !== container) {', '    if (true) {']],
+    fails: e2e('lookup', 'keeps the result’s list as it was'),
+  },
+  {
+    name: "the result's lines under its heading are made again by every edit",
+    change: [['site/js/ui-result.js', '    if (kept.dx !== d.dxNumber) {', '    if (true) {']],
+    fails: e2e('lookup', 'keeps the result’s list as it was'),
+  },
+  {
+    name: 'the result moves the parts it keeps: its children are put in again, all of them',
+    change: [['site/js/ui-dom.js', '      if (child === at) at = at.nextSibling;\n      else el.insertBefore(child, at);', '      el.insertBefore(child, at);']],
+    fails: e2e('lookup', 'keeps the result’s list as it was'),
+  },
+  {
+    name: "the one-bar corrections keep a DX number's name when another of its films is picked",
+    change: [['site/js/ui-result.js', "    const key = `${part1}-${part2} ${picked.join(' ')}`;\n    if (!known.has(key))", '    const key = `${part1}-${part2}`;\n    if (!known.has(key))']],
+    fails: e2e('lookup', 'a one-bar correction names the film picked'),
+  },
+  {
+    name: "the result's list of films is made again by every edit",
+    change: [['site/js/ui-result.js', '    if (kept && kept.key === key) return kept;\n', '']],
+    fails: e2e('lookup', 'keeps the result’s list as it was'),
+  },
+  {
+    name: "the result keeps its list when another film of its DX number is picked",
+    change: [['site/js/ui-result.js', "const key = `${d.part1}-${d.part2} ${picked.join(' ')}`;", 'const key = `${d.part1}-${d.part2}`;']],
+    fails: e2e('lookup', 'keeps the result’s list as it was'),
+  },
+  {
+    name: 'an edit makes the plural rules again for each text',
+    change: [['site/js/i18n.js', "rules(Intl.PluralRules, 'en')", "new Intl.PluralRules('en')"]],
+    fails: e2e('decoder', 'plural and list rules are made once'),
+  },
+  {
+    name: 'an edit makes the list rules again for each list',
+    change: [['site/js/i18n.js', "rules(Intl.ListFormat, current.code, { type: 'disjunction' })", "new Intl.ListFormat(current.code, { type: 'disjunction' })"]],
+    fails: e2e('decoder', 'plural and list rules are made once'),
   },
   {
     name: "the result's title takes no focus",

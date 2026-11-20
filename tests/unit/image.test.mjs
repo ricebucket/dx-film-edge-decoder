@@ -286,6 +286,67 @@ describe('worn, faded and unevenly lit codes', () => {
   });
 });
 
+describe('cells that are the same on every film: the start and stop patterns, and the unassigned cells', () => {
+  const M = 8;
+  /** Ink a data cell (1-based) of a code of `cells` cells in or out over the track's full height. */
+  function markDataCell(syn, cells, cell, ink) {
+    const left = (syn.width - cells * M) / 2;
+    const top = syn.height * 0.42 + 2.525 * M; // under the clock track
+    for (let y = Math.ceil(top); y < top + 2.525 * M && y < syn.height; y++) {
+      for (let x = Math.ceil(left + (cell - 1) * M); x < left + cell * M; x++) syn.ink[y * syn.width + x] = ink;
+    }
+  }
+  const code = (format) => (format === 'long' ? { part1: 79, part2: 15, frame: 23, module: M } : { part1: 79, part2: 15, format: 'short', module: M });
+  const read = (syn) => image.readBarcode(image.grayFromRGBA(image.compose(syn, { seed: 3 }), syn.width, syn.height));
+
+  test('a bar where every film has a gap, as a speck of dirt leaves, is not given as a code: the reader says why, and where it looked', () => {
+    let specks = 0;
+    for (const format of ['long', 'short']) {
+      const layout = codec.layout(format);
+      for (const c of layout.filter((cell) => cell.fixed === 0)) {
+        const syn = image.synthesize(code(format));
+        markDataCell(syn, layout.length, c.cell, 1);
+        const r = read(syn);
+        const where = `${format}, cell ${c.cell} (${c.field})`;
+        assert.equal(r.found, false, where);
+        assert.equal(r.reason, 'extra-bar', where);
+        // No reading to use; what any reading not given tells, to outline where the reader looked.
+        assert.deepEqual(Object.keys(r).sort(), ['cells', 'clockScore', 'clockY', 'format', 'found', 'polarity', 'reason', 'reversed', 'slope', 'unit', 'x0'], where);
+        assert.equal(r.format, format, where);
+        specks++;
+      }
+    }
+    // The gaps of the start pattern (2, 4, 6) and of the stop pattern, and the unassigned cells: 14 and 26, or 14 alone.
+    assert.equal(specks, 7 + 6);
+  });
+
+  test('a start or stop bar scratched off still reads: the checks say that it is missing', () => {
+    let scratches = 0;
+    for (const format of ['long', 'short']) {
+      const layout = codec.layout(format);
+      for (const c of layout.filter((cell) => cell.fixed === 1)) {
+        const syn = image.synthesize(code(format));
+        markDataCell(syn, layout.length, c.cell, 0);
+        const r = read(syn);
+        const where = `${format}, cell ${c.cell} (${c.field})`;
+        assert.equal(r.found, true, where);
+        assert.equal(r.bits, syn.truth.bits.slice(0, c.cell - 1) + '0' + syn.truth.bits.slice(c.cell), where);
+        assert.deepEqual(r.decoded.issues.map((issue) => issue.code), [c.field], where);
+        scratches++;
+      }
+    }
+    assert.equal(scratches, 5 + 5);
+  });
+
+  test('a code as printed has none of this: it reads, and passes its checks', () => {
+    for (const format of ['long', 'short']) {
+      const syn = image.synthesize(code(format));
+      const r = read(syn);
+      assert.equal(r.found && r.decoded.valid && r.bits === syn.truth.bits, true, format);
+    }
+  });
+});
+
 describe('when there is nothing reliable to read', () => {
   test('a code tilted beyond the search range is not misread', () => {
     for (const [tracksName, tracks] of TRACKS) {

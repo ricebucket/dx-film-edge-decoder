@@ -33,7 +33,7 @@ describe('layouts', () => {
     assert.deepEqual(runs, [5, ...Array(7).fill(1), 3]);
   });
 
-  test('layout() describes every cell once, with binary weights', () => {
+  test('layout() describes every cell once, with binary weights, and says which cells can be changed', () => {
     for (const id of ['long', 'short']) {
       const cells = dx.layout(id);
       assert.equal(cells.length, dx.FORMATS[id].cells);
@@ -44,7 +44,11 @@ describe('layouts', () => {
     assert.deepEqual(long.filter((c) => c.field === 'part1').map((c) => c.weight), [64, 32, 16, 8, 4, 2, 1]);
     assert.deepEqual(long.filter((c) => c.field === 'part2').map((c) => c.weight), [8, 4, 2, 1]);
     assert.deepEqual(long.filter((c) => c.field === 'frame').map((c) => c.weight), [32, 16, 8, 4, 2, 1]);
-    assert.deepEqual(long.filter((c) => !c.editable).map((c) => c.cell), [1, 2, 3, 4, 5, 6, 28, 29, 30, 31]);
+    // The cells that are the same on every film cannot be changed: the start and stop patterns, and the unassigned cells, always empty.
+    assert.deepEqual(long.filter((c) => !c.editable).map((c) => c.cell), [1, 2, 3, 4, 5, 6, 14, 26, 28, 29, 30, 31]);
+    assert.deepEqual(dx.layout('short').filter((c) => !c.editable).map((c) => c.cell), [1, 2, 3, 4, 5, 6, 14, 20, 21, 22, 23]);
+    for (const id of Object.keys(dx.FORMATS)) for (const c of dx.layout(id)) assert.equal(c.editable, c.fixed === null, `${id}, cell ${c.cell}`);
+    assert.deepEqual(long.filter((c) => c.fixed === 0 && c.kind === 'blank').map((c) => c.cell), [14, 26]);
     assert.deepEqual(dx.layout('short').filter((c) => c.field === 'parity').map((c) => c.cell), [19]);
   });
 });

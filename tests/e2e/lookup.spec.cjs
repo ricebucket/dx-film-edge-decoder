@@ -483,10 +483,52 @@ test('the film look and Mirror leave the result as it is, with a list opened in 
   const n = Number((await all.textContent()).match(/\d+/)[0]);
   await all.click();
   await expect(matches).toHaveCount(n);
+  // Its heading too, which every drawing of the result makes anew.
+  await page.locator('#result-title').evaluate((el) => { el.dataset.seen = ''; });
   await page.locator('#toolbar').getByRole('button', { name: 'Mirror' }).click();
   await page.locator('[data-control="look"]').getByRole('button', { name: 'Slide' }).click();
   await expect(page.locator('#strip .strip')).toHaveAttribute('data-look', 'slide');
   await expect(matches).toHaveCount(n);
+  await expect(page.locator('#result-title[data-seen]')).toHaveCount(1);
+});
+
+test('an edit that keeps the DX number and the films picked keeps the result’s list as it was, where it was, also opened; another film picked or another DX number lists anew', async ({ page }) => {
+  await page.goto('/?dx=39-1/1');
+  const shown = page.locator('#result .matches > li:visible');
+  const all = page.locator('#result').getByRole('button', { name: /^Show all \d+$/ });
+  const n = Number((await all.textContent()).match(/\d+/)[0]);
+  await all.click();
+  await expect(shown).toHaveCount(n);
+  // Marked, to tell whether an edit makes the list again.
+  const mark = () => page.locator('#result .matches').evaluate((el) => { el.dataset.seen = ''; });
+  const kept = page.locator('#result .matches[data-seen]');
+  await mark();
+  // What leaves the result, even for a moment: an element moved is taken out first.
+  await page.evaluate(() => {
+    window.takenOut = [];
+    new MutationObserver((records) => {
+      for (const r of records) for (const el of r.removedNodes) if (el.nodeType === 1) window.takenOut.push(el);
+    }).observe(document.getElementById('result'), { childList: true, subtree: true });
+  });
+  const takenOut = () => page.evaluate(() => window.takenOut
+    .filter((el) => el.matches('.result__grid, .result__main, .result__lead, .source-block') || el.querySelector('.result__lead, .source-block'))
+    .map((el) => el.className));
+  // A frame cell: the DX number stays 39-1, and its lines and list stay as they were, where they were, the list opened.
+  await dataCell(page, 20).click();
+  await expect(page.locator('#result-title')).toHaveText('As copied: FUJICOLOR 200');
+  await expect(kept).toHaveCount(1);
+  await expect(shown).toHaveCount(n);
+  expect(await takenOut()).toEqual([]);
+  // Another film of DX 39-1 picked to show its code: listed first, in a list made anew.
+  await page.locator('#finder-q').fill('fujicolor 200');
+  await page.locator('.finder__item').getByRole('button', { name: 'Show barcode of Fujicolor 200', exact: true }).first().click();
+  await expect(page.locator('#result .match').first().locator('.match__name')).toHaveText('Fujicolor 200');
+  await expect(kept).toHaveCount(0);
+  // Another DX number: its own list.
+  await mark();
+  await dataCell(page, 13).click();
+  await expect(page.locator('#result .readout__value').first()).not.toHaveText('39-1');
+  await expect(kept).toHaveCount(0);
 });
 
 test('an entry shows how sure the database is about its note, beside the note only', async ({ page }) => {
@@ -769,6 +811,11 @@ test('a row\'s source, name, DX number, tags and status are read out apart, and 
 test('a one-bar correction names the film picked to show the code, as the result does once it is used', async ({ page }) => {
   const title = page.locator('#result-title');
   const fix = (cell) => page.locator('#result .fix').filter({ has: page.locator('.fix__cell').getByText(cell, { exact: true }) });
+  // Before any film is picked, the correction back to DX 39-1 names the registry's film.
+  await page.goto('/?dx=39-1/1');
+  await page.locator('#strip .track--data [data-cell="20"]').click();
+  await expect(fix('Remove the bar in cell 20').locator('.fix__what')).toHaveText('39-1, frame 1: FUJICOLOR 200');
+  await fix('Remove the bar in cell 20').click();
   await page.locator('#finder-q').fill('efiniti uxi');
   await page.locator('.finder__item').first().getByRole('button', { name: 'Show barcode of Efiniti Uxi Super 200' }).click();
   await expect(title).toHaveText('Efiniti Uxi Super 200');
@@ -883,6 +930,68 @@ test('the code list gives the films of a Part 1 in the order of their codes', as
   await expect(cells).toHaveCount(386);
   const listed = codes(await cells.allTextContents());
   expect(inOrder(listed), JSON.stringify(listed)).toBe(true);
+});
+
+test('each choice of the code list\'s menus shows the rows of the whole list that it matches, in the same order, with their count; no row is made again', async ({ page }) => {
+  await expect(page.locator('#reference-ui .assign-table')).toHaveCount(1); // the list is built once the page is drawn
+  const result = await page.evaluate(() => {
+    const tbody = document.querySelector('.products-table tbody');
+    const count = document.querySelector('#codes p[aria-live]');
+    // The rows shown, as they read, with what the menus choose them by.
+    const shown = () => [...tbody.rows].filter((tr) => tr.checkVisibility()).map((tr) => {
+      const [dx, , maker, status] = [...tr.cells].map((td) => td.textContent);
+      return { text: tr.textContent, part1: dx.split('-')[0], maker, status };
+    });
+    const whole = shown();
+    // From here on the menus only show and hide rows: none is put in or taken out.
+    const watch = new MutationObserver(() => {});
+    watch.observe(tbody, { childList: true });
+    const menus = { maker: document.getElementById('ref-maker'), part1: document.getElementById('ref-part1'), status: document.getElementById('ref-status') };
+    const choose = (menu, value) => {
+      menus[menu].value = value;
+      menus[menu].dispatchEvent(new Event('input', { bubbles: true }));
+    };
+    const STATUS = { live: 'in production', gone: 'discontinued' };
+    const wrong = [];
+    let cases = 0;
+    const check = (what, matches) => {
+      cases++;
+      const want = whole.filter(matches).map((row) => row.text);
+      const got = shown().map((row) => row.text);
+      const said = want.length === 0 ? 'No registered products match these filters.' : want.length === 1 ? '1 registered product.' : `${want.length} registered products.`;
+      if (JSON.stringify(got) !== JSON.stringify(want)) wrong.push(`${what}: ${got.length} rows shown, ${want.length} wanted`);
+      if (count.textContent !== said) wrong.push(`${what}: "${count.textContent}", not "${said}"`);
+    };
+    const options = (menu) => [...menus[menu].options].filter((o) => o.value !== '').map((o) => [o.value, o.textContent]);
+    for (const [value, name] of options('maker')) {
+      choose('maker', value);
+      check(name, (row) => row.maker === name);
+      for (const [st, words] of Object.entries(STATUS)) {
+        choose('status', st);
+        check(`${name}, ${words}`, (row) => row.maker === name && row.status === words);
+      }
+      choose('status', '');
+    }
+    choose('maker', '');
+    for (const [value] of options('part1')) {
+      choose('part1', value);
+      check(`Part 1 = ${value}`, (row) => row.part1 === value);
+    }
+    choose('part1', '');
+    for (const [st, words] of Object.entries(STATUS)) {
+      choose('status', st);
+      check(words, (row) => row.status === words);
+    }
+    choose('status', '');
+    const back = shown().map((row) => row.text);
+    return { whole: whole.length, cases, wrong, back: JSON.stringify(back) === JSON.stringify(whole.map((row) => row.text)), made: watch.takeRecords().length };
+  });
+  expect(result.whole).toBe(386);
+  expect(result.wrong).toEqual([]);
+  // 12 manufacturers, each also with either status; 91 Part 1 numbers; 2 statuses.
+  expect(result.cases).toBe(12 * 3 + 91 + 2);
+  expect(result.back).toBe(true);
+  expect(result.made).toBe(0);
 });
 
 test('the cassette helper adds the cassette numbers of a film\'s rows in its last list to the film in the list before', async ({ page }) => {
@@ -1153,7 +1262,7 @@ test('Find a film\'s box stands under its label, also where the two would fit on
 });
 
 test('after Back loads the page again, the code list\'s filters are the ones its list shows', async ({ page }) => {
-  const rows = page.locator('.products-table tbody tr');
+  const rows = page.locator('.products-table tbody tr:visible');
   const count = page.locator('#codes p[aria-live]');
   await page.locator('#ref-maker').selectOption({ label: 'Eastman Kodak' });
   await page.locator('#ref-part1').selectOption('79');
@@ -1174,7 +1283,7 @@ test('after Back loads the page again, the code list\'s filters are the ones its
 test('the code list names every "Show" with its film, also those of films without a code to show', async ({ page }) => {
   // Shanghai's four brands, listed without a Part 2, which their rows say.
   await page.locator('#ref-part1').selectOption('88');
-  const rows = page.locator('.products-table tbody tr');
+  const rows = page.locator('.products-table tbody tr:visible');
   await expect(rows).toHaveCount(4);
   await expect(rows.locator('td.num')).toHaveText(['88-?', '88-?', '88-?', '88-?']);
   await expect(rows.first().locator('.products-table__why')).toHaveText('Part 2 not identified in the registry');
@@ -1195,7 +1304,7 @@ test('the code list has no text box: films are searched in Find a film, and the 
 });
 
 test('the code list\'s Part 1 menu and its manufacturer menu always go together', async ({ page }) => {
-  const rows = page.locator('.products-table tbody tr');
+  const rows = page.locator('.products-table tbody tr:visible');
   const count = page.locator('#codes p[aria-live]');
   const maker = page.locator('#ref-maker');
   const part1 = page.locator('#ref-part1');
@@ -1265,7 +1374,7 @@ test('with the text half as large again, the code list\'s menus are no wider tha
 });
 
 test('the code list counts what its filters leave, and the whole list once, above them', async ({ page }) => {
-  const rows = page.locator('.products-table tbody tr');
+  const rows = page.locator('.products-table tbody tr:visible');
   const count = page.locator('#codes p[aria-live]');
   const total = page.locator('#reference-ui .ref-head > p');
   // Nothing chosen: the whole list, counted once.
@@ -1306,7 +1415,7 @@ test('the code list counts what its filters leave, and the whole list once, abov
 });
 
 test('the code list offers "Clear filters" beside its menus while a menu is chosen: it brings back the whole list', { tag: '@phone' }, async ({ page, isMobile }) => {
-  const rows = page.locator('.products-table tbody tr');
+  const rows = page.locator('.products-table tbody tr:visible');
   const count = page.locator('#codes p[aria-live]');
   const link = page.locator('#reference-ui .ref-reset');
   const menus = ['#ref-maker', '#ref-part1', '#ref-status'];
@@ -1498,7 +1607,7 @@ test('cassette input is validated', async ({ page }) => {
 });
 
 test('the code list filters by Part 1 number, and keyboard focus goes to what it shows', async ({ page }) => {
-  const rows = page.locator('.products-table tbody tr');
+  const rows = page.locator('.products-table tbody tr:visible');
   const count = page.locator('#codes p[aria-live]');
   await expect(rows).toHaveCount(386);
   await page.getByRole('button', { name: 'Part 1 number 109: show its products' }).click();
@@ -1638,6 +1747,10 @@ test('a shown code says where it came from, with a way back there', async ({ pag
   await page.locator('#ref-maker').selectOption({ label: 'Harman Technologies' });
   await bar.getByRole('button', { name: 'Back to the code list' }).click();
   await expect(page.locator('#codes-title')).toBeFocused();
+  // Its row shown again, Back comes to that button again.
+  await page.locator('#ref-maker').selectOption('');
+  await bar.getByRole('button', { name: 'Back to the code list' }).click();
+  await expect(listed).toBeFocused();
 
   // Edits are marked; × hides the bar and keeps the code; Clear takes it away too.
   await page.locator('#strip .track--data [data-cell="8"]').click();
@@ -1680,7 +1793,7 @@ test('Back comes to the button used last, also when it showed the same code agai
   await back('Back to the cassette number');
   await expect(row).toBeFocused();
   // The code list: the same film's "Show" after another filter.
-  const listed = page.locator('.products-table tbody tr').first().getByRole('button');
+  const listed = page.locator('.products-table tbody tr:visible').first().getByRole('button');
   await page.locator('#ref-maker').selectOption({ label: 'Harman Technologies' });
   await expect(listed).toHaveAccessibleName('Show the barcode of H 125');
   await listed.click();

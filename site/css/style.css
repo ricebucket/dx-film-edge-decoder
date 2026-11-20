@@ -18,7 +18,7 @@
   --rule-strong: #a7b4bf;
   /* Two colors worked out from those above and written out, as browsers
      before 2023 cannot mix colors: the header, --bg at 88%, and the gray
-     tint of a status or tag, --ink-3 at 16%. */
+     tint of a source tag and of the waiting status, --ink-3 at 16%. */
   --header-bg: rgba(237, 242, 245, 0.88);
   --tint: rgba(95, 109, 122, 0.16);
   --accent: #0a6f81;
@@ -29,6 +29,10 @@
   --danger-soft: #fbe7ea;
   --ok: #1d7a4c;
   --ok-soft: #dff3e8;
+  /* A status that is over (discontinued, possibly discontinued): a violet
+     gray, apart from the gray tint of the source tag in the same row. */
+  --gone: #574a73;
+  --gone-soft: #e6e1f0;
   /* What is only related to what was looked up, and the digits it shares. */
   --near: #8a5600;
   --near-soft: #fbefd6;
@@ -109,6 +113,8 @@
     --danger-soft: #3a1c22;
     --ok: #63cf95;
     --ok-soft: #173326;
+    --gone: #c3b6de;
+    --gone-soft: #2c2738;
     --near: #f2c46b;
     --near-soft: #3a2d12;
     --focus: #86cfdd;
@@ -158,6 +164,8 @@
     --danger-soft: #3a1c22;
     --ok: #63cf95;
     --ok-soft: #173326;
+    --gone: #c3b6de;
+    --gone-soft: #2c2738;
     --near: #f2c46b;
     --near-soft: #3a2d12;
     --focus: #86cfdd;
@@ -1189,9 +1197,8 @@ h1 {
   box-shadow: none;
 }
 
-/* A faint + in each empty cell that can be clicked, except the two unassigned
-   cells, which should stay empty. */
-.cell--edit:not(.is-bar):not([data-field^="blank"])::after {
+/* A faint + in each empty cell that can be clicked. */
+.cell--edit:not(.is-bar)::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -1239,17 +1246,6 @@ h1 {
 
 .track--data.is-clicked .cell--edit.is-bar:focus-visible {
   box-shadow: none;
-}
-
-.cell.is-error {
-  position: relative;
-  z-index: 1;
-  outline: 2px dashed #ffffff;
-  outline-offset: -3px;
-}
-
-.strip[data-look="slide"] .cell.is-error {
-  outline-color: #ff8796;
 }
 
 /* The printed number before a code names that code (research/02). Sized and
@@ -2078,8 +2074,8 @@ h1 {
 }
 
 .pill--gone {
-  background: var(--tint);
-  color: var(--ink-2);
+  background: var(--gone-soft);
+  color: var(--gone);
 }
 
 .pill--near {

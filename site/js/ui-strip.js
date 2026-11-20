@@ -17,11 +17,9 @@
   const fieldNames = () => ({
     start: t('start pattern'),
     part1: t('Part 1'),
-    blank1: t('unassigned cell'),
     part2: t('Part 2'),
     frame: t('frame number'),
     half: t('half-frame flag'),
-    blank2: t('unassigned cell'),
     parity: t('parity'),
     stop: t('stop pattern'),
   });
@@ -101,7 +99,7 @@
             class: `cell cell--${c.editable ? 'static' : 'fixed'}`,
             'data-cell': c.cell,
             'data-field': c.field,
-            title: c.editable ? null : t('Same on every film'),
+            title: c.editable ? null : c.kind === 'blank' ? t('Unassigned: always empty') : t('Same on every film'),
             style: { '--i': c.cell },
           });
         }
@@ -450,14 +448,13 @@
       }
       refs.strip.classList.toggle('is-valid', d.valid);
 
-      // Outline cells that are wrong in themselves. A parity failure means some
-      // bar is misread, not necessarily the parity cell, so it is not outlined.
-      const issueCells = new Set(d.issues.filter((i) => i.cell && i.code !== 'parity').map((i) => i.cell));
+      // No cell is outlined as wrong: the cells that are the same on every
+      // film cannot be changed, and a parity failure means some bar is
+      // misread, not necessarily the parity cell.
       for (const el of refs.data.children) {
         const cellNo = Number(el.dataset.cell);
         const bar = state.cells[cellNo - 1] === '1';
         el.classList.toggle('is-bar', bar);
-        el.classList.toggle('is-error', issueCells.has(cellNo));
         if (el.tagName === 'BUTTON') el.setAttribute('aria-pressed', String(bar));
       }
 
@@ -473,7 +470,6 @@
         else if (id === 'frame') text = d.frame >= 61 ? `${d.frame} ${codec.frameLabel(d.frame, false)}` : String(d.frame);
         else if (id === 'half') text = d.half ? 'A' : '–';
         else if (id === 'parity') { text = d.parity.ok ? '✓' : '✗'; bad = !d.parity.ok; }
-        else if (id === 'blank1' || id === 'blank2') bad = d.blanks.some((x) => !x.ok && x.cell === Number(b.dataset.from));
         value.textContent = text;
         b.classList.toggle('is-error', bad);
       }

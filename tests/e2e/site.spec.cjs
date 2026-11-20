@@ -302,11 +302,11 @@ test('the source tags are gray letters on a gray tint with square corners: no ou
   for (const colorScheme of ['light', 'dark']) {
     await page.emulateMedia({ colorScheme });
     const looks = await page.evaluate(() => {
-      // The gray of the page's second ink, and the tint of a status that is no longer current.
+      // The gray of the page's second ink, and the gray tint that the status waiting for bars has too.
       const probe = document.body.appendChild(document.createElement('span'));
       probe.style.color = 'var(--ink-2)';
       const gray = getComputedStyle(probe).color;
-      probe.className = 'pill pill--gone';
+      probe.className = 'status status--idle';
       const tint = getComputedStyle(probe).backgroundColor;
       probe.remove();
       return [...document.querySelectorAll('.source-tag')].map((el) => {
@@ -355,6 +355,41 @@ test('the source tags are one width, their letters in the middle, so that the na
   expect(spread(tags.map((tag) => tag.name))).toBeLessThan(0.01);
 });
 
+test('a status that is over stands on a violet gray of its own, not on the gray of the source tag beside it, in both themes', async ({ page }) => {
+  // A result, a list of Find a film and the code list: each has such a status.
+  await page.goto('/?dx=96-12/14A');
+  await expect(page.locator('#result .pill--gone').first()).toBeVisible();
+  await page.locator('#finder-q').fill('kodak gold 200');
+  await expect(page.locator('.finder__item').first()).toBeVisible();
+  for (const colorScheme of ['light', 'dark']) {
+    await page.emulateMedia({ colorScheme });
+    const seen = await page.evaluate(() => {
+      const rgb = (color) => color.match(/[\d.]+/g).map(Number);
+      // How light a color is, and how far two are apart, as the accessibility rules count them (WCAG).
+      const light = ([r, g, b]) => [r, g, b].map((v) => v / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+      const apart = (a, b) => (Math.max(light(a), light(b)) + 0.05) / (Math.min(light(a), light(b)) + 0.05);
+      const tag = getComputedStyle(document.querySelector('#result .source-tag')).backgroundColor;
+      return ['#result', '#finder-ui', '#reference-ui'].map((where) => {
+        const pills = [...document.querySelectorAll(`${where} .pill--gone`)];
+        const looks = new Set(pills.map((el) => `${getComputedStyle(el).backgroundColor} | ${getComputedStyle(el).color}`));
+        const [bubble, words] = [...looks][0].split(' | ').map(rgb);
+        return {
+          where,
+          pills: pills.length > 0,
+          looks: looks.size,
+          asTheTag: [...looks][0].startsWith(`${tag} |`),
+          // More red and more blue than green: violet. The tags' gray has less red than green.
+          violet: [bubble, words].every(([r, g, b]) => r > g && b > g),
+          solid: bubble.length === 3,
+          readable: apart(words, bubble) >= 4.5,
+          bubble: light(bubble) > 0.5 ? 'light' : 'dark',
+        };
+      });
+    });
+    for (const where of seen) expect(where, colorScheme).toEqual({ where: where.where, pills: true, looks: 1, asTheTag: false, violet: true, solid: true, readable: true, bubble: colorScheme });
+  }
+});
+
 test('record IDs never show on the page: not in its text, its names for screen readers or its tooltips', async ({ page }) => {
   // The page refers to rows by them, and its address names a film picked (&film=), but nothing it shows does.
   await page.goto('/?dx=96-12/1&film=bfd-930');
@@ -383,6 +418,62 @@ test('record IDs never show on the page: not in its text, its names for screen r
   });
   expect(seen.texts).toBeGreaterThan(1000);
   expect(seen.out).toEqual([]);
+});
+
+test('a triple-click on a short line, such as a film’s name, selects it without the line break or tab after it; a larger selection stays as the browser makes it', async ({ page }) => {
+  const check = watchConsole(page);
+  // What a copy takes.
+  const selected = () => page.evaluate(() => getSelection().toString());
+  const tripleClick = async (place) => {
+    await place.click({ clickCount: 3 });
+    return selected();
+  };
+  await page.goto('/?dx=79-15/23');
+  // Find a film's line before anything is typed, which an element that is not drawn follows.
+  expect(await tripleClick(page.locator('#finder-help'))).toBe('Type at least two characters.');
+  await page.locator('#finder-q').fill('BW400CN');
+  await page.locator('#cassette-code').fill('105514');
+  await page.locator('#cassette-code').press('Enter');
+  const codeListRow = page.locator('#codes tbody tr').filter({ has: page.locator('td.num', { hasText: /^79-15$/ }) });
+  const short = [
+    // A film's name: the result's title, and a row's name in each list.
+    [page.locator('#result-title'), 'KODAK Professional BW400CN Film'],
+    [page.locator('#result .match--community .match__name').first(), 'Kodak Professional BW400CN Film'],
+    [page.locator('.finder__item .match__name').first(), 'KODAK Professional BW400CN Film'],
+    [page.locator('.cassette__result .match__name').first(), 'FUJICHROME SENSIA II 100'],
+    // A DX number, in the result and in a row.
+    [page.locator('#result .readout__value').first(), '79-15'],
+    [page.locator('.finder__item .match__dx').first(), 'DX 79-15'],
+    // A short paragraph, after which Chrome takes two line breaks.
+    [page.locator('#result .result__lead'), 'Part 1 = 79 is assigned to Eastman Kodak Company.'],
+    // A cell of the code list, after which Safari takes a tab.
+    [codeListRow.locator('td').nth(1), 'KODAK Professional BW400CN Film'],
+    // A number of the diagram's ruler: the numbers between, hidden, are not what a copy takes.
+    [page.locator('#layout-figure .ruler__cell[data-cell="5"] .ruler__num'), '5'],
+  ];
+  for (const [place, text] of short) {
+    await expect(place).toHaveText(text);
+    expect(await tripleClick(place), text).toBe(text);
+  }
+  // A larger selection keeps the break after it: a paragraph of more than 200 characters…
+  const paragraph = page.locator('#how p').first();
+  expect((await paragraph.innerText()).length).toBeGreaterThan(200);
+  expect(await tripleClick(paragraph)).toMatch(/\n$/);
+  // …two lines, as a triple-click held down and dragged selects them, set here as that click leaves them…
+  expect(await page.evaluate(() => {
+    const value = document.querySelector('#result .readout__value');
+    const nextTerm = value.parentElement.nextElementSibling.firstElementChild;
+    getSelection().setBaseAndExtent(value.firstChild, 0, nextTerm.firstChild, 0);
+    value.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 3 }));
+    return getSelection().toString();
+  })).toMatch(/^79-15\nPart 1 = 79, Part 2 = 15\n/);
+  // …and the last row shown of a long list, whose selection runs on over the rows folded under "Show all".
+  await page.goto('/?dx=39-1/1');
+  const line = page.locator('#result .match:not(.match--later)').last().locator(':scope > *').last();
+  expect(await tripleClick(line)).toBe(`${await line.textContent()}\n`);
+  await page.goto('/sources.html');
+  expect(await tripleClick(page.getByRole('heading', { name: 'Barcode format' }))).toBe('Barcode format');
+  check();
 });
 
 test('on phones the introduction can be folded away, and stays folded', { tag: '@phone' }, async ({ page, isMobile }) => {

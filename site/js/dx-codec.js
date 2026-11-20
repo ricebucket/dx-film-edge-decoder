@@ -315,6 +315,9 @@
   /**
    * Per-cell description of a layout, for drawing and annotating the strip.
    * weight is the binary place value within a number field (e.g. 64 … 1).
+   * fixed is what the cell holds on every film: a cell of the start or stop
+   * pattern, or an unassigned cell, always empty; null for a cell that says
+   * something. Only such a cell is editable.
    */
   function layout(formatId) {
     const format = getFormat(formatId);
@@ -331,7 +334,7 @@
           weight: f.kind === 'number' ? 2 ** (width - 1 - offset) : null,
           clock: Number(format.clock[cell - 1]),
           fixed: f.kind === 'fixed' ? Number(f.pattern[offset]) : f.kind === 'blank' ? 0 : null,
-          editable: f.kind !== 'fixed',
+          editable: f.kind !== 'fixed' && f.kind !== 'blank',
         });
       }
     }
@@ -340,9 +343,10 @@
 
   /**
    * Move cells entered in one layout to the other. The editable cells up to
-   * cell 18 (Part 1, blank, Part 2) sit in the same place in both layouts and
-   * are kept as entered; the fixed cells get the target's pattern and the rest
-   * stay empty, so parity is never filled in on the user's behalf.
+   * cell 18 (Part 1 and Part 2) sit in the same place in both layouts and are
+   * kept as entered; the cells that are the same on every film get the
+   * target's, and the rest stay empty, so parity is never filled in on the
+   * user's behalf.
    */
   function transplant(cells, fromFormat, toFormat) {
     const from = getFormat(fromFormat);

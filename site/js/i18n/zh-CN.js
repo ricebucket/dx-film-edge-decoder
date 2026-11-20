@@ -131,6 +131,8 @@
       "无法读取下排。请确认上下两排都清楚可见，或换一张更清晰的照片。",
     "The barcode could not be read reliably. Straighten the image, or select one barcode.":
       "无法可靠读取条码。请把图片摆正，或选中一个条码。",
+    "A valid code could not be read: a bar is where none belongs.":
+      "未能读出有效的编码：不该有条的位置上有条。",
     "This barcode looks cut off or damaged at its end. Make sure the whole barcode is visible, or try a sharper photo.":
       "这个条码的末端看起来被截断或有损伤。请确认整个条码都清楚可见，或换一张更清晰的照片。",
     "Photo of the film edge":
@@ -307,28 +309,14 @@
       "显示全部 {n} 条",
     "Community-maintained.":
       "由社区维护。",
-    "Cell {cell} should never have a bar":
-      "第 {cell} 位不应该有条",
-    "The copy is probably shifted by one cell: line up the top row’s wide mark with the start of the strip and compare again.":
-      "可能整体错开了一位：请把上排的宽标记对准片条的起点，再对照一次。",
     "The parity check fails":
       "奇偶校验未通过",
     "One bar is probably misread: check faint or scratched bars, or the next code along the film.":
       "可能有一根条读错了：请检查模糊或有划痕的条，或胶片上的下一个条码。",
-    "The start pattern is not the standard one":
-      "输入模式与标准不符",
-    "These cells are identical on every DX code.":
-      "这些位在所有DX编码上都相同。",
-    "The stop pattern is not the standard one":
-      "输出模式与标准不符",
     "fixed pattern":
       "固定图案",
-    "should be {pattern}":
-      "应为 {pattern}",
     "empty, as it should be":
       "空白，正确",
-    "should be empty":
-      "应为空白",
     "{value} (printed {label})":
       "{value}（印作 {label}）",
     "A position":
@@ -507,8 +495,6 @@
     // site/js/ui-strip.js
     "start pattern":
       "输入模式",
-    "unassigned cell":
-      "未指定位",
     "frame number":
       "画幅号",
     "half-frame flag":

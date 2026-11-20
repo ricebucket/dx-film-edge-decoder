@@ -102,7 +102,16 @@
   function choose(entry, params) {
     if (typeof entry === 'string') return entry;
     const n = params && typeof params.n === 'number' ? params.n : 0;
-    return entry[new Intl.PluralRules(current.code).select(n)] || entry.other;
+    return entry[rules(Intl.PluralRules, current.code).select(n)] || entry.other;
+  }
+
+  // Intl's rules for a language take far longer to make than to use: each
+  // kind is made once per language, the first time it is needed.
+  const made = new Map();
+  function rules(Kind, code, options) {
+    const key = `${Kind.name} ${code} ${JSON.stringify(options || {})}`;
+    if (!made.has(key)) made.set(key, new Kind(code, options));
+    return made.get(key);
   }
 
   /** The current language's text for an English source text, with {placeholders} filled from params. */
@@ -141,7 +150,7 @@
   function plural(n, one, other, params) {
     const p = Object.assign({ n }, params);
     if (current !== ENGLISH && current.strings[other] !== undefined) return t(other, p);
-    return fill(new Intl.PluralRules('en').select(n) === 'one' ? one : other, p);
+    return fill(rules(Intl.PluralRules, 'en').select(n) === 'one' ? one : other, p);
   }
 
   const punctuation = () => Object.assign({}, ENGLISH.punctuation, current.punctuation);
@@ -149,7 +158,7 @@
   /** "a or b": the language's own list style. */
   function or(items) {
     try {
-      return new Intl.ListFormat(current.code, { type: 'disjunction' }).format(items);
+      return rules(Intl.ListFormat, current.code, { type: 'disjunction' }).format(items);
     } catch (e) {
       return items.join(' / ');
     }

@@ -40,6 +40,8 @@
     'no-clock': t('The barcode’s top row was not found. Turn the image so the film edge runs left to right and select one barcode, or try a sharper photo in even light.'),
     'no-data': t('The lower row could not be read. Make sure both rows are visible, or try a sharper photo.'),
     unclear: t('The barcode could not be read reliably. Straighten the image, or select one barcode.'),
+    // A bar where every film has a gap.
+    'extra-bar': t('A valid code could not be read: a bar is where none belongs.'),
     eleven: t('This barcode looks cut off or damaged at its end. Make sure the whole barcode is visible, or try a sharper photo.'),
   });
 
@@ -801,9 +803,10 @@
       if (r.confidence < 0.3) notes.push(t('Some cells were hard to tell apart; compare the result with the actual film.'));
       if (r.weak) notes.push(t('The bars are faint or damaged in this photo; compare the result with the actual film.'));
       if (r.elevenBars && r.layout !== 'short') notes.push(t('If the film’s top row has 11 thin bars, not 7, this reading is incomplete: read it again with the whole barcode visible.'));
-      // The strip makes the start and stop cells standard (app.js) and offers
-      // the one-bar corrections there are for the code then: promised only
-      // if there are some.
+      // The strip keeps the cells that are the same on every film standard
+      // (app.js), so a start or stop bar missing in the photo is back there,
+      // and offers the one-bar corrections there are for the code then:
+      // promised only if there are some.
       const onStrip = codec.layout(r.format).map((c) => (c.editable ? r.bits[c.cell - 1] : String(c.fixed))).join('');
       if (!d.valid) {
         notes.push(codec.nearMisses(onStrip, r.format).length

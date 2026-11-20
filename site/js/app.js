@@ -26,8 +26,8 @@
   const emptyCells = (format) =>
     codec.layout(format).map((c) => (c.fixed === null ? '0' : String(c.fixed))).join('');
 
-  /** The start and stop cells are not editable, so always keep them standard. */
-  const standardEnds = (cells, format) =>
+  /** The cells that are the same on every film (start, stop, unassigned) are not editable, so always keep them standard. */
+  const standardCells = (cells, format) =>
     codec.layout(format).map((c) => (c.editable ? cells[c.cell - 1] : String(c.fixed))).join('');
 
   const scrollBehavior = () => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth');
@@ -110,7 +110,7 @@
     if (bits && /^[01]+$/.test(bits)) {
       const format = bits.length === 31 ? 'long' : bits.length === 23 ? 'short' : null;
       if (format) {
-        return { format, cells: standardEnds(bits, format), loaded: true, picked };
+        return { format, cells: standardCells(bits, format), loaded: true, picked };
       }
     }
     // An empty strip in the 23-cell layout ("7 thin bars").
@@ -656,6 +656,8 @@
       });
     }
     bindCompact();
+    // A triple-click on a short line, such as a film's name, copies it without the line break after it.
+    DX.dom.trimTripleClicks();
     // Leaving or hiding the page writes a pending URL change at once.
     addEventListener('pagehide', flushUrl);
     document.addEventListener('visibilitychange', () => {
@@ -732,7 +734,7 @@
     onApply(cells, format, polarity, shot) {
       record();
       state.format = format;
-      state.cells = standardEnds(cells, format);
+      state.cells = standardCells(cells, format);
       state.loaded = true;
       // A photo picks no film, as a code typed in picks none: the result then
       // names the film the reader named (Undo brings back an earlier pick).

@@ -115,26 +115,34 @@
         h('td', null, show));
     }
 
+    // Every product's row, made once, in code order, ranked as every list of
+    // films is (the lookup's `ranked`): those listed without a Part 2 first
+    // under their Part 1, then by name. The filters only hide rows: as a
+    // film's place depends on that film alone, the rows they leave stand as
+    // they would be ranked by themselves.
+    const codeOrder = (p) => -(p.part1 * 17 + (p.part2 === null ? 0 : p.part2 + 1));
+    const listed = root.DX.createLookup.ranked(lookup.products, codeOrder).map((p) => ({ p, row: rowFor(p) }));
+    tbody.append(...listed.map(({ row }) => row));
+
     function render() {
       const m = chosenMaker();
       const number = part1.value === '' ? null : Number(part1.value);
       const st = status.value;
-      const rows = lookup.products
-        .filter((p) => number === null || p.part1 === number)
-        .filter((p) => !m || p.sensitizer === m)
-        .filter((p) => !st || p.status === (st === 'live' ? 'in-use' : 'discontinued'));
-      // In code order, ranked as every list of films is (the lookup's
-      // `ranked`): those listed without a Part 2 first under their Part 1,
-      // then by name.
-      const codeOrder = (p) => -(p.part1 * 17 + (p.part2 === null ? 0 : p.part2 + 1));
-      tbody.replaceChildren(...root.DX.createLookup.ranked(rows, codeOrder).map(rowFor));
+      let shown = 0;
+      for (const { p, row } of listed) {
+        const hide = (number !== null && p.part1 !== number)
+          || (m !== null && p.sensitizer !== m)
+          || (st !== '' && p.status !== (st === 'live' ? 'in-use' : 'discontinued'));
+        row.hidden = hide;
+        if (!hide) shown++;
+      }
       // Nothing chosen: the whole list, whose count stands above the filters.
       // Otherwise how many they leave; the menus themselves say what was chosen.
       const whole = number === null && !m && !st;
       if (whole) count.textContent = '';
       else {
-        count.textContent = rows.length
-          ? i18n.plural(rows.length, '{n} registered product.', '{n} registered products.')
+        count.textContent = shown
+          ? i18n.plural(shown, '{n} registered product.', '{n} registered products.')
           : t('No registered products match these filters.');
       }
       reset.hidden = whole;

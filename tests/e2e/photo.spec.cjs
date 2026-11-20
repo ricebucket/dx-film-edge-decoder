@@ -190,28 +190,25 @@ test('a scratched stop bar does not stick to the strip', async ({ page }, testIn
   await expect(page.locator('#result-title')).toBeFocused();
 });
 
-test('a reading that no single bar can correct promises no corrections', async ({ page }, testInfo) => {
+test('a bar where every film has a gap is no code to the reader: it says that a valid code could not be read, and offers none', async ({ page }, testInfo) => {
   const module = 8;
   const syn = image.synthesize({ part1: 39, part2: 1, frame: 1, module, clockHeight: 3.15, dataHeight: 2.5 });
-  // Bars in the unassigned cell 14 and the parity cell 27, both empty in this
-  // code: two problems, which no one bar fixes.
+  // A bar in the unassigned cell 14, as a speck of dirt leaves: the strip has no such bar to show.
   const codeLeft = (syn.width - 31 * module) / 2;
   const dataTop = syn.height * 0.42 + 3.15 * module;
   for (let y = Math.ceil(dataTop); y < Math.floor(dataTop + 2.5 * module); y++) {
     for (let x = 0; x < syn.width; x++) {
-      const cell = Math.floor((x - codeLeft) / module) + 1;
-      if (cell === 14 || cell === 27) syn.ink[y * syn.width + x] = 1;
+      if (Math.floor((x - codeLeft) / module) + 1 === 14) syn.ink[y * syn.width + x] = 1;
     }
   }
-  const file = testInfo.outputPath('two-problems.png');
+  const file = testInfo.outputPath('speck.png');
   await writeFile(file, encodePng(image.compose(syn, {}), syn.width, syn.height));
   await page.locator('#photo-file').setInputFiles(file);
-  await expect(page.locator('.photo__found')).toContainText('DX 39-1, frame 1');
-  await expect(page.locator('.photo__notes')).toContainText('does not pass all checks; compare the result with the actual film');
-  await expect(page.locator('.photo__notes')).not.toContainText('suggested corrections');
-  await page.getByRole('button', { name: 'Use this code' }).click();
-  await expect(page.locator('#result .status')).toHaveText('2 problems to check');
-  await expect(page.locator('#result .fixes')).toHaveCount(0);
+  await expect(page.locator('.photo__result .form-message.is-error')).toHaveText('A valid code could not be read: a bar is where none belongs.');
+  await expect(page.locator('.photo__found')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Use this code' })).toHaveCount(0);
+  // The strip is as it was: empty.
+  await expect(page.locator('#result')).toContainText('Waiting for bars');
 });
 
 test('a canceled drag leaves the reader usable', async ({ page }) => {
@@ -759,8 +756,8 @@ test('a new search takes the old reading away at once: its step and its outlines
   expect(await outlined()).toBeGreaterThan(0);
   const layout = page.locator('#photo').getByRole('group', { name: 'Layout' });
   const read = page.getByRole('button', { name: 'Read again' });
-  // Each from a reading: the sample still reads after the first two, not after turning it.
-  for (const change of [() => layout.getByRole('button', { name: '7 thin bars' }).click(), () => page.getByRole('button', { name: 'Flip' }).click(), () => page.getByRole('button', { name: /^Rotate/ }).first().click()]) {
+  // Each from a reading: the sample, which has 11 thin bars, still reads after the first two, not after turning it.
+  for (const change of [() => layout.getByRole('button', { name: '11 thin bars' }).click(), () => page.getByRole('button', { name: 'Flip' }).click(), () => page.getByRole('button', { name: /^Rotate/ }).first().click()]) {
     await expect(steps.nth(2)).toHaveAttribute('aria-current', 'step');
     await page.evaluate(() => { window.goOn = null; });
     await change();

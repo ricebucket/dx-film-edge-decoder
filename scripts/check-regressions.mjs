@@ -102,7 +102,7 @@ const STATES = [
   { name: 'a code that fails its check', query: '?dx=79-15/23', steps: async (page) => { for (const cell of [9, 10]) await page.locator(`#strip .track--data [data-cell="${cell}"]`).click(); } },
   { name: 'the all-zero code', query: '?dx=0-0/0' },
   { name: 'a number the registry lists without a Part 2', query: '?dx=88-1/1' },
-  { name: 'a film picked', query: '?dx=3-9/1', steps: async (page) => { await page.locator('#ref-part1').selectOption('3'); await page.locator('.products-table tbody tr button:not([disabled])').last().click(); } },
+  { name: 'a film picked', query: '?dx=3-9/1', steps: async (page) => { await page.locator('#ref-part1').selectOption('3'); await page.locator('.products-table tbody tr:visible button:not([disabled])').last().click(); } },
   { name: 'Find a film: a name', steps: find('portra') },
   { name: 'Find a film: nothing found', steps: find('zzzzqq') },
   { name: 'Find a film: a number', steps: find('79-15') },
@@ -242,7 +242,8 @@ export function look(full) {
   facts['Find a film lists'] = `${document.querySelectorAll('.finder__item').length} films`;
   facts['cassette helper lists'] = `${document.querySelectorAll('.cassette__result .match').length} films`;
   if (document.querySelector('#ref-maker')) {
-    facts['code list'] = `${['ref-maker', 'ref-part1', 'ref-status'].map((id) => document.getElementById(id).value || 'all').join(' / ')}: ${document.querySelectorAll('.products-table tbody tr').length} rows`;
+    // The rows its menus leave: also in print, where the code list is not shown at all.
+    facts['code list'] = `${['ref-maker', 'ref-part1', 'ref-status'].map((id) => document.getElementById(id).value || 'all').join(' / ')}: ${document.querySelectorAll('.products-table tbody tr:not([hidden])').length} rows`;
   }
   if (matchMedia('print').matches) {
     facts['printed parts left out'] = ['.site-header', '.ways', '#toolbar', '#finder', '#cassette', '#codes'].filter((s) => !shown(document.querySelector(s))).join(' ');

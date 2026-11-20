@@ -4,7 +4,7 @@
  */
 (function (root) {
   'use strict';
-  const { h, icon, replace } = root.DX.dom;
+  const { h, icon, reconcile } = root.DX.dom;
   const codec = root.DX.codec;
   const i18n = root.DX.i18n;
   const t = i18n.t;
@@ -47,15 +47,6 @@
   /** Everything filmItem shows of a database row, except the cassette number: rows alike in this look like one film. */
   function communityKey(e) {
     return JSON.stringify([e.extract, e.name, e.manufacturer, e.original, e.reliability, e.country, e.from, e.to, e.distributor, e.availability]);
-  }
-
-  /**
-   * Merge community rows that differ only by cassette number (e.g. 24 and 36
-   * exposures), in the order given. Each keeps the record IDs of its rows
-   * (`ids`) and their cassette numbers.
-   */
-  function groupCommunity(entries) {
-    return collate(entries.map((e) => ({ e, related: false }))).map((f) => f.film);
   }
 
   /**
@@ -336,26 +327,19 @@
     return block;
   }
 
-  /** Plain-language explanation for each problem the decoder reports. */
+  /**
+   * Plain-language explanation for a problem the decoder reports. On the
+   * strip that is a failed parity check alone: the cells that are the same on
+   * every film are kept as every film has them (app.js).
+   */
   function explainIssue(issue) {
-    switch (issue.code) {
-      case 'blank':
-        return {
-          title: t('Cell {cell} should never have a bar', { cell: issue.cell }),
-          text: t('The copy is probably shifted by one cell: line up the top row’s wide mark with the start of the strip and compare again.'),
-        };
-      case 'parity':
-        return {
-          title: t('The parity check fails'),
-          text: t('One bar is probably misread: check faint or scratched bars, or the next code along the film.'),
-        };
-      case 'start':
-        return { title: t('The start pattern is not the standard one'), text: t('These cells are identical on every DX code.') };
-      case 'stop':
-        return { title: t('The stop pattern is not the standard one'), text: t('These cells are identical on every DX code.') };
-      default:
-        return { title: issue.code, text: '' };
+    if (issue.code === 'parity') {
+      return {
+        title: t('The parity check fails'),
+        text: t('One bar is probably misread: check faint or scratched bars, or the next code along the film.'),
+      };
     }
+    return { title: issue.code, text: '' };
   }
 
   function fieldsTable(d) {
@@ -364,8 +348,8 @@
       const bits = d.bits.slice(f.from - 1, f.to);
       let value = '';
       let ok = true;
-      if (f.kind === 'fixed') { ok = bits === f.pattern; value = ok ? t('fixed pattern') : t('should be {pattern}', { pattern: f.pattern }); }
-      else if (f.kind === 'blank') { ok = bits === '0'; value = ok ? t('empty, as it should be') : t('should be empty'); }
+      if (f.kind === 'fixed') value = t('fixed pattern');
+      else if (f.kind === 'blank') value = t('empty, as it should be');
       else if (f.id === 'part1') value = String(d.part1);
       else if (f.id === 'part2') value = String(d.part2);
       else if (f.id === 'frame') value = d.frame >= 61 ? t('{value} (printed {label})', { value: d.frame, label: codec.frameLabel(d.frame, false) }) : String(d.frame);
@@ -437,15 +421,31 @@
       h('button', { type: 'button', class: 'tool tool--primary', onClick: () => ctx.onUseShort(head) }, t('Switch to 7 thin bars'))));
   }
 
+  /**
+   * The name filmName gives a DX number with the films picked for it, kept
+   * once made: its films don't change while the page is open. The one-bar
+   * corrections name up to 19 numbers at every edit, many of them again:
+   * each correction of the frame, the A flag or the parity cell has the
+   * code's own DX number.
+   */
+  const names = new WeakMap(); // lookup → name by DX number and picked films
+  function nameAt(ctx, part1, part2) {
+    if (!names.has(ctx.lookup)) names.set(ctx.lookup, new Map());
+    const known = names.get(ctx.lookup);
+    const picked = ctx.pickedAt(part1, part2);
+    const key = `${part1}-${part2} ${picked.join(' ')}`;
+    if (!known.has(key)) known.set(key, filmName(ctx.lookup.byDx(part1, part2), picked));
+    return known.get(key);
+  }
+
   function suggestions(d, ctx) {
-    if (!d.issues.some((i) => i.code === 'parity' || i.code === 'blank')) return null;
+    if (!d.issues.some((i) => i.code === 'parity')) return null;
     const fixes = codec.nearMisses(d.bits, d.format);
     if (!fixes.length) return null;
     const known = [];
     const unknown = [];
     for (const f of fixes) {
-      const info = ctx.lookup.byDx(f.result.part1, f.result.part2);
-      const name = filmName(info, ctx.pickedAt(f.result.part1, f.result.part2)); // as the heading would name it
+      const name = nameAt(ctx, f.result.part1, f.result.part2); // as the heading would name it
       (name ? known : unknown).push({ f, name });
     }
     const item = ({ f, name }) => {
@@ -471,29 +471,34 @@
    * (rankFilms): those picked to show its code, or else every registry
    * product, or else the database's first; null for none. The result's
    * heading, its one-bar corrections and the photo reader say it so.
+   * `ranked`: their ranking, where it is made already.
    */
-  function filmName(info, picked) {
-    const films = rankFilms(info, picked).filter((f) => !f.related);
+  function filmName(info, picked, ranked = rankFilms(info, picked)) {
+    const films = ranked.filter((f) => !f.related);
     if (!films.length) return null;
     const [first] = films;
     const top = first.picked ? films.filter((f) => f.picked) : first.source === 'i3a' ? films.filter((f) => f.source === 'i3a') : [first];
     return top.map((f) => f.film.name).join(' / ');
   }
 
-  function identity(d, info, picked) {
+  /** The result's heading: the films its DX number names (filmsOf), or what is known of the number. */
+  function titleOf(d, info, picked, films) {
     const s = info.part1Info.sensitizer;
-    const parts = [];
-    const products = info.products;
-    const groups = groupCommunity(info.community);
-    let title = filmName(info, picked);
+    let title = filmName(info, picked, films.ranked);
     if (title === null) {
       if (!d.valid) title = t('DX {dx}, not in the lists', { dx: d.dxNumber });
       else if (s) title = t('Unlisted {maker} film', { maker: s.label });
       else title = t('Unregistered DX number');
     }
     // A code that fails its checks is probably misread: say what it reads as, no more.
-    if (!d.valid) title = t('As copied: {title}', { title });
+    return d.valid ? title : t('As copied: {title}', { title });
+  }
 
+  /** The lines under the heading, which depend on the DX number alone: whose Part 1 it is, and where its films come from. */
+  function linesOf(d, info) {
+    const s = info.part1Info.sensitizer;
+    const products = info.products;
+    const community = info.community;
     const lines = [];
     const part1 = { part1: d.part1, maker: sensitizerName(s), dx: d.dxNumber };
     if (s) {
@@ -504,16 +509,30 @@
       lines.push(h('p', { class: 'result__lead' }, t('Part 1 = {part1} was not assigned to any manufacturer in the 2008 registry.', part1),
         info.part1Info.previously ? [i18n.punctuation().space, i18n.parts('History: {history}', { history: source(info.part1Info.previously) })] : ''));
     }
-    if (!products.length && groups.length) {
+    if (!products.length && community.length) {
       lines.push(h('p', { class: 'fineprint' }, t('Not in the 2008 registry; the name comes from the community database.')));
     }
-    if (!products.length && !groups.length && !info.related.length) {
+    if (!products.length && !community.length && !info.related.length) {
       lines.push(h('p', { class: 'fineprint' }, t('Not found in either the 2008 I3A registry or The Big Film Database.')));
     }
+    return lines;
+  }
 
-    const films = filmsBlock(rankFilms(info, picked), info, d);
-    if (films) parts.push(films);
-    return { title, lines, parts };
+  /**
+   * The films of a DX number as the result ranks them (rankFilms) and the
+   * block that lists them (filmsBlock), for the result in `container`: made
+   * again only when the DX number or the films picked change. An edit of the
+   * frame, say, keeps them, and the list as it was left ("Show all").
+   */
+  const listed = new WeakMap();
+  function filmsOf(container, info, picked, d) {
+    const key = `${d.part1}-${d.part2} ${picked.join(' ')}`;
+    const kept = listed.get(container);
+    if (kept && kept.key === key) return kept;
+    const ranked = rankFilms(info, picked);
+    const films = { key, ranked, block: filmsBlock(ranked, info, d) };
+    listed.set(container, films);
+    return films;
   }
 
   function readouts(d) {
@@ -555,11 +574,29 @@
    *        the code that have this DX number, listed first),
    *        examples, onLoadExample(ex), onApplyCells(bits), onUseShort(bits) }
    */
+  /**
+   * The parts of the result in a container that an edit can leave as they
+   * are, where they are: its grid and the grid's columns, and the lines under
+   * the heading, which are kept while the DX number is the same (the list of
+   * films is kept by filmsOf). What almost every edit changes is made again:
+   * the status, the heading, the problems, the readouts, the raw fields; so
+   * are the examples and the corrections, whose buttons, once used, give the
+   * focus to the new heading (app.js).
+   */
+  const drawn = new WeakMap();
+
   function renderResult(container, ctx) {
     const d = ctx.decoded;
     if (ctx.empty) {
       container.replaceChildren(...emptyState(ctx));
       return;
+    }
+    let kept = drawn.get(container);
+    if (!kept || kept.grid.parentNode !== container) {
+      const main = h('div', { class: 'result__main' });
+      const side = h('div');
+      kept = { grid: h('div', { class: 'result__grid' }, main, side), main, side, dx: null, lines: [] };
+      drawn.set(container, kept);
     }
 
     const info = ctx.lookup.byDx(d.part1, d.part2);
@@ -574,15 +611,18 @@
       }), suggestions(d, ctx))
       : null;
 
-    const main = [];
-    const side = [];
-    const id = identity(d, info, ctx.pickedAt(d.part1, d.part2));
-    main.push(
-      h('h2', { id: 'result-title', class: `result__title${d.valid ? '' : ' result__title--tentative'}`, tabindex: '-1' }, id.title),
+    const picked = ctx.pickedAt(d.part1, d.part2);
+    const films = filmsOf(container, info, picked, d);
+    if (kept.dx !== d.dxNumber) {
+      kept.dx = d.dxNumber;
+      kept.lines = linesOf(d, info);
+    }
+    reconcile(kept.main,
+      h('h2', { id: 'result-title', class: `result__title${d.valid ? '' : ' result__title--tentative'}`, tabindex: '-1' }, titleOf(d, info, picked, films)),
       d.valid ? null : h('p', { class: 'fineprint' }, t('The code does not pass its checks yet, so this will probably change once the misread bar is fixed.')),
-      ...id.lines,
-      ...id.parts);
-    side.push(readouts(d));
+      kept.lines,
+      films.block);
+    reconcile(kept.side, readouts(d));
 
     // Keep "Raw fields" open across re-renders while the user edits the strip.
     const wasOpen = Boolean(container.querySelector('details.raw[open]'));
@@ -596,20 +636,17 @@
       h('p', { class: 'raw__line' }, (d.part1 === 0 ? t('Text form') : t('Text form (as used by zxing-cpp and Zint)')) + p.colon, h('code', null, textForm(d))));
 
     const examples = examplesToggle(container, ctx);
-    replace(container,
+    reconcile(container,
       h('div', { class: 'result__top' }, status, examples.button),
       examples.panel,
       shortCodeHint(d, ctx),
       problems,
-      h('div', { class: 'result__grid' },
-        h('div', { class: 'result__main' }, main),
-        h('div', null, side)),
+      kept.grid,
       raw);
   }
 
   root.DX.ui = root.DX.ui || {};
   root.DX.ui.renderResult = renderResult;
-  root.DX.ui.groupCommunity = groupCommunity;
   root.DX.ui.filmName = filmName;
   root.DX.ui.communityKey = communityKey;
   root.DX.ui.sensitizerName = sensitizerName;

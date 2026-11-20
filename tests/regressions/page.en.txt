@@ -82,7 +82,7 @@ Stop
 @aria-label Cell 11 of 31: Part 1, weight 4
 @aria-label Cell 12 of 31: Part 1, weight 2
 @aria-label Cell 13 of 31: Part 1, weight 1
-@aria-label Cell 14 of 31: unassigned cell
+@title Unassigned: always empty
 @aria-label Cell 15 of 31: Part 2, weight 8
 @aria-label Cell 16 of 31: Part 2, weight 4
 @aria-label Cell 17 of 31: Part 2, weight 2
@@ -94,7 +94,7 @@ Stop
 @aria-label Cell 23 of 31: frame number, weight 2
 @aria-label Cell 24 of 31: frame number, weight 1
 @aria-label Cell 25 of 31: half-frame flag
-@aria-label Cell 26 of 31: unassigned cell
+@title Unassigned: always empty
 @aria-label Cell 27 of 31: parity
 @title Same on every film
 @title Same on every film
@@ -205,6 +205,8 @@ The DX number names a product. The product name usually includes the speed, but 
 @title Same on every film
 @title Same on every film
 @title Same on every film
+@title Unassigned: always empty
+@title Unassigned: always empty
 @title Same on every film
 @title Same on every film
 @title Same on every film
@@ -1381,7 +1383,7 @@ Stop
 @aria-label Cell 11 of 23: Part 1, weight 4
 @aria-label Cell 12 of 23: Part 1, weight 2
 @aria-label Cell 13 of 23: Part 1, weight 1
-@aria-label Cell 14 of 23: unassigned cell
+@title Unassigned: always empty
 @aria-label Cell 15 of 23: Part 2, weight 8
 @aria-label Cell 16 of 23: Part 2, weight 4
 @aria-label Cell 17 of 23: Part 2, weight 2
@@ -1588,7 +1590,7 @@ Stop
 @aria-label Cell 11 of 23: Part 1, weight 4
 @aria-label Cell 12 of 23: Part 1, weight 2
 @aria-label Cell 13 of 23: Part 1, weight 1
-@aria-label Cell 14 of 23: unassigned cell
+@title Unassigned: always empty
 @aria-label Cell 15 of 23: Part 2, weight 8
 @aria-label Cell 16 of 23: Part 2, weight 4
 @aria-label Cell 17 of 23: Part 2, weight 2
@@ -3047,7 +3049,7 @@ Stop
 @aria-label Cell 11 of 23: Part 1, weight 4
 @aria-label Cell 12 of 23: Part 1, weight 2
 @aria-label Cell 13 of 23: Part 1, weight 1
-@aria-label Cell 14 of 23: unassigned cell
+@title Unassigned: always empty
 @aria-label Cell 15 of 23: Part 2, weight 8
 @aria-label Cell 16 of 23: Part 2, weight 4
 @aria-label Cell 17 of 23: Part 2, weight 2
@@ -3180,7 +3182,7 @@ Stop
 @aria-label Cell 11 of 23: Part 1, weight 4
 @aria-label Cell 12 of 23: Part 1, weight 2
 @aria-label Cell 13 of 23: Part 1, weight 1
-@aria-label Cell 14 of 23: unassigned cell
+@title Unassigned: always empty
 @aria-label Cell 15 of 23: Part 2, weight 8
 @aria-label Cell 16 of 23: Part 2, weight 4
 @aria-label Cell 17 of 23: Part 2, weight 2

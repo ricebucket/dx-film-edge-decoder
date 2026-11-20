@@ -3,6 +3,9 @@ const { watchConsole, dataCell, setCells, decodePng } = require('./helpers.cjs')
 
 // Data track of DX 79-15, frame 23 (Wikipedia's sample; Kodak BW400CN).
 const BW400CN_23 = '1010101001111011110101110010101';
+// Its cells that can be changed, as typed from cell 7 on: Part 1, Part 2, the
+// frame number, the A flag and the parity cell, without the unassigned cells 14 and 26.
+const BW400CN_23_TYPED = [...BW400CN_23].filter((_, i) => i >= 6 && i < 27 && i !== 13 && i !== 25);
 // Older 23-cell code of DX 79-7 (Zint's test vector; Kodacolor VR200 in the I3A list).
 const VR200_SHORT = '10101010011110011100101';
 
@@ -16,7 +19,8 @@ test('starts empty, with examples to try', async ({ page }) => {
   await page.goto('/');
   await expect(page).toHaveTitle('DX Film Edge Decoder');
   await expect(page.locator('#strip .track--data .cell')).toHaveCount(31);
-  await expect(page.locator('#strip .track--data button.cell')).toHaveCount(21);
+  // The cells that can be changed: all but the start and stop patterns and the two unassigned cells.
+  await expect(page.locator('#strip .track--data button.cell')).toHaveCount(19);
   await expect(page.locator('#result')).toContainText('Waiting for bars');
   await expect(page.locator('#result .chip')).toHaveCount(5);
   // No heading until there is a code; the status still names the section.
@@ -42,7 +46,7 @@ test('clicking the bars of a real code identifies the film', async ({ page }) =>
 test('cells can be typed with the keyboard', async ({ page }) => {
   await page.goto('/');
   await dataCell(page, 7).focus();
-  for (const bit of BW400CN_23.slice(6, 27)) await page.keyboard.press(bit);
+  for (const bit of BW400CN_23_TYPED) await page.keyboard.press(bit);
   await expect(page.locator('#result-title')).toHaveText('KODAK Professional BW400CN Film');
   // Arrow keys move without changing anything; Space toggles.
   await dataCell(page, 7).focus();
@@ -59,11 +63,12 @@ test('with Mirror on, typing also starts at cell 7 and goes on in reading order'
   // Cell 7, the strip's tab stop, is now its right-most cell: typing goes to the left.
   await expect(dataCell(page, 7)).toHaveAttribute('tabindex', '0');
   await dataCell(page, 7).focus();
-  for (const bit of BW400CN_23.slice(6, 27)) await page.keyboard.press(bit);
+  for (const bit of BW400CN_23_TYPED) await page.keyboard.press(bit);
   await expect(page.locator('#result-title')).toHaveText('KODAK Professional BW400CN Film');
-  // Backspace steps back in reading order too: to cell 26, right of cell 27 here.
+  // Backspace steps back in reading order too: to cell 25, right of cell 27
+  // here, over the unassigned cell 26 between them.
   await page.keyboard.press('Backspace');
-  await expect(dataCell(page, 26)).toBeFocused();
+  await expect(dataCell(page, 25)).toBeFocused();
 });
 
 test('dragging paints several cells in one stroke, undone in one step', async ({ page, isMobile }) => {
@@ -164,12 +169,57 @@ test('a misread bar fails parity and the right correction is offered', async ({ 
   await expect(result.locator('#result-title')).toBeFocused();
 });
 
-test('a bar in an unassigned cell is explained', async ({ page }) => {
+test('the two unassigned cells take no bar: a click, a finger, a stroke of the mouse, the keys and an address all pass them by', { tag: '@phone' }, async ({ page, isMobile, hasTouch }) => {
   await page.goto('/?dx=79-15/23');
-  await dataCell(page, 14).click();
-  await expect(page.locator('#result')).toContainText('Cell 14 should never have a bar');
-  await expect(page.locator('#result')).toContainText('shifted by one cell');
-  await expect(dataCell(page, 14)).toHaveClass(/is-error/);
+  const address = page.url();
+  for (const n of [14, 26]) {
+    const cell = dataCell(page, n);
+    // Drawn as the cells of the start and stop patterns are: no button, nothing to press or to bring focus to.
+    expect(await cell.evaluate((el) => [el.tagName, el.className, el.getAttribute('tabindex'), getComputedStyle(el).cursor])).toEqual(['SPAN', 'cell cell--fixed', null, 'not-allowed']);
+    await expect(cell).toHaveAttribute('title', 'Unassigned: always empty');
+    if (hasTouch) await cell.tap();
+    else await cell.click();
+    await expect(cell).not.toHaveClass(/is-bar/);
+  }
+  await expect(page.locator('#result .status')).toHaveText('Valid DX code');
+  await expect(page).toHaveURL(address);
+  await expect(page.getByRole('button', { name: 'Undo' })).toBeDisabled();
+
+  // The arrow keys step over them both ways, and so does typing: cell 13 has its bar already.
+  await dataCell(page, 13).focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(dataCell(page, 15)).toBeFocused();
+  await page.keyboard.press('ArrowLeft');
+  await expect(dataCell(page, 13)).toBeFocused();
+  await page.keyboard.press('1');
+  await expect(dataCell(page, 15)).toBeFocused();
+  await dataCell(page, 25).focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(dataCell(page, 27)).toBeFocused();
+  await expect(page).toHaveURL(address);
+
+  // A bar that an address puts in one is left out, as a bar in a gap of the start pattern is.
+  const withBars = [...BW400CN_23].map((bit, i) => ([1, 13, 25].includes(i) ? '1' : bit)).join('');
+  await page.goto(`/?bits=${withBars}`);
+  await expect(page.locator('#result .status')).toHaveText('Valid DX code');
+  for (const n of [2, 14, 26]) await expect(dataCell(page, n)).not.toHaveClass(/is-bar/);
+  await expect(page).toHaveURL(address);
+
+  if (isMobile) return; // the rest is the mouse's: a finger across the strip scrolls it
+  // Under the mouse, one shows nothing that a click would do.
+  await dataCell(page, 14).hover();
+  expect(await dataCell(page, 14).evaluate((el) => getComputedStyle(el).backgroundColor)).toBe('rgba(0, 0, 0, 0)');
+  // A stroke across one paints the cells on either side of it only.
+  await page.goto('/');
+  await dataCell(page, 13).scrollIntoViewIfNeeded();
+  const from = await dataCell(page, 13).boundingBox();
+  const to = await dataCell(page, 15).boundingBox();
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 8 });
+  await page.mouse.up();
+  for (const n of [13, 15]) await expect(dataCell(page, n)).toHaveAttribute('aria-pressed', 'true');
+  await expect(dataCell(page, 14)).not.toHaveClass(/is-bar/);
 });
 
 test('on phones the strip opens on cell 1, from the right end when mirrored', { tag: '@phone' }, async ({ page, isMobile }) => {
@@ -245,7 +295,8 @@ test('"7 thin bars" in the text chooses that layout and shows when it is chosen'
   await expect(inStep).toHaveAttribute('aria-pressed', 'false');
   await inStep.click();
   await expect(layout.getByRole('button', { name: '7 thin bars' })).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('#strip .track--data button.cell')).toHaveCount(23 - 6 - 4);
+  // Without the start and stop patterns and the one unassigned cell.
+  await expect(page.locator('#strip .track--data button.cell')).toHaveCount(23 - 6 - 4 - 1);
   await expect(inStep).toHaveAttribute('aria-pressed', 'true');
   await expect(inHow).toHaveAttribute('aria-pressed', 'true');
   await layout.getByRole('button', { name: '11 thin bars' }).click();
@@ -636,6 +687,23 @@ test('loading the same code from the same place again adds no step to undo', asy
   await expect(page.locator('#result')).toContainText('Waiting for bars');
 });
 
+test('Intl’s plural and list rules are made once for the language, not again by each edit', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.intlMade = 0;
+    for (const kind of ['PluralRules', 'ListFormat']) {
+      Intl[kind] = new Proxy(Intl[kind], { construct(Kind, args) { window.intlMade += 1; return new Kind(...args); } });
+    }
+  });
+  // Frame 0, also printed as F, is said with a list (i18n.or); the films' rows with plurals.
+  await page.goto('/?dx=39-1/0');
+  await expect(page.locator('#result .readout__note').nth(1)).toContainText('also printed as F');
+  const made = await page.evaluate(() => window.intlMade);
+  expect(made).toBeGreaterThan(0);
+  for (const n of [8, 8, 9, 9]) await dataCell(page, n).click();
+  await expect(page.locator('#result .readout__value').first()).toHaveText('39-1');
+  expect(await page.evaluate(() => window.intlMade)).toBe(made);
+});
+
 test('an empty strip in the 7-bar layout stays so on reload and in the link', async ({ page }) => {
   await page.goto('/');
   await page.locator('[data-control="format"]').getByRole('button', { name: '7 thin bars' }).click();
@@ -684,7 +752,7 @@ test('nothing under the strip says what the code reads as, on screen or to scree
 test('cells 14 and 26 are called unassigned, as GB/T 9185-2003 calls them', async ({ page }) => {
   await page.goto('/?dx=79-15/23');
   for (const field of ['blank1', 'blank2']) await expect(page.locator(`#strip .bracket[data-field="${field}"]`)).toHaveAttribute('title', 'Unassigned: always empty');
-  for (const cell of [14, 26]) await expect(dataCell(page, cell)).toHaveAttribute('aria-label', `Cell ${cell} of 31: unassigned cell`);
+  for (const cell of [14, 26]) await expect(dataCell(page, cell)).toHaveAttribute('title', 'Unassigned: always empty');
   await expect(page.locator('#result .raw-table th', { hasText: /^Unassigned$/ })).toHaveCount(2);
   await expect(page.locator('#how .fields-table td', { hasText: /^Unassigned$/ })).toHaveCount(2);
 });
@@ -694,7 +762,7 @@ test('empty cells that can be clicked show a faint +, which a bar replaces', asy
   const plus = (n) => dataCell(page, n).evaluate((el) => getComputedStyle(el, '::after').backgroundImage);
   expect(await plus(7)).toContain('linear-gradient');
   expect(await plus(1)).toBe('none'); // the start pattern is the same on every film
-  expect(await plus(14)).toBe('none'); // an unassigned cell: it should stay empty
+  expect(await plus(14)).toBe('none'); // an unassigned cell: always empty
   await dataCell(page, 7).click();
   await expect(dataCell(page, 7)).toHaveAttribute('aria-pressed', 'true');
   expect(await plus(7)).toBe('none');
@@ -814,11 +882,12 @@ test('only the mouse moving takes the ruler from the keys: not a scroll or a new
   await page.mouse.move(x, y);
   await expect(here).toHaveText('12');
   await dataCell(page, 11).focus();
-  for (let i = 0; i < 15; i++) await page.keyboard.press('ArrowRight');
-  await expect(dataCell(page, 26)).toBeFocused();
+  // To the last cell that can be changed: 14 steps, the unassigned cells 14 and 26 passed over.
+  for (let i = 0; i < 14; i++) await page.keyboard.press('ArrowRight');
+  await expect(dataCell(page, 27)).toBeFocused();
   const under = await hovered(x, y);
-  expect(under).not.toBe('26');
-  await expect(here).toHaveText('26');
+  expect(under).not.toBe('27');
+  await expect(here).toHaveText('27');
   // WebKit on a computer also reports the resting mouse as moving after a
   // scroll, at the same place, which is no move. Chromium sends none, so it is
   // sent directly.
@@ -828,7 +897,7 @@ test('only the mouse moving takes the ruler from the keys: not a scroll or a new
       pointerId: 1, pointerType: 'mouse', isPrimary: true, bubbles: true, clientX: x, clientY: y,
     }));
   });
-  await expect(here).toHaveText('26');
+  await expect(here).toHaveText('27');
   await page.mouse.move(x + 1, y);
   await expect(here).toHaveText(under);
 
@@ -1101,8 +1170,8 @@ test('with the text twice as large, the number of the cell pointed at stays clea
   // As with a browser set to a 32 px default font size: the numbers grow, the cells don't.
   await page.evaluate(() => { document.documentElement.style.fontSize = '32px'; });
   const clashes = [];
-  // The cells that can take focus next to a number always shown (10, 15, 20, 25).
-  for (const n of [9, 11, 14, 16, 19, 21, 24, 26]) {
+  // The cells that can take focus next to a number always shown (10, 15, 20, 25): the unassigned cells 14 and 26 cannot.
+  for (const n of [9, 11, 16, 19, 21, 24]) {
     await dataCell(page, n).focus();
     await expect(page.locator('#strip .ruler__cell.is-here')).toHaveText(String(n));
     clashes.push(...await page.evaluate((n) => {

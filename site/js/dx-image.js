@@ -442,8 +442,29 @@
     // The rows' gray values are the same on both looks: kept for the second.
     const profiles = new Map();
     const first = yield* look(img, scale, opts, { minContrast: Math.max(10, range * 0.12), weak: false, profiles });
-    if (first.found || first.reason !== 'no-clock') return first;
-    return yield* look(img, scale, opts, { minContrast: Math.max(6, range * 0.05), weak: true, profiles });
+    const reading = first.found || first.reason !== 'no-clock'
+      ? first
+      : yield* look(img, scale, opts, { minContrast: Math.max(6, range * 0.05), weak: true, profiles });
+    return offered(reading);
+  }
+
+  /**
+   * The reading the search ends with, unless it has a bar where every film
+   * has a gap: in the start or stop pattern, or in an unassigned cell. Such a
+   * bar is dirt on the film, or a reading that is out of step, and the strip,
+   * which keeps these cells as every film has them, has no way to show it: it
+   * is not offered as a code. A bar missing from the start or stop pattern (a
+   * scratch) still reads; the checks say that it is missing (decoded.valid).
+   *
+   * A 7-bar reading that may be an 11-bar code's, cut short (elevenBars), has
+   * the longer code's frame number where its stop pattern would be: the
+   * reason given is then the one for a code cut off.
+   */
+  function offered(reading) {
+    if (!reading.found) return reading;
+    if (!codec.layout(reading.format).some((c) => c.fixed === 0 && reading.bits[c.cell - 1] === '1')) return reading;
+    const { format, reversed, polarity, slope, clockY, x0, unit, cells, clockScore } = reading;
+    return { found: false, reason: reading.elevenBars ? 'eleven' : 'extra-bar', format, reversed, polarity, slope, clockY, x0, unit, cells, clockScore };
   }
 
   /**
