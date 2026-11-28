@@ -289,7 +289,7 @@ FUJIFILM Corporation
 38
 39
 42
-Harman Technologies (ILFORD Photo)
+Harman Technologies
 105
 106
 107
@@ -1328,7 +1328,7 @@ Shanghai General Photo 显示
 胶片数据：I3A 登记表（2008）和 The Big Film Database（CC BY-SA 4.0）。代码：GPL-3.0，托管在 GitHub。来源与致谢
 --- elsewhere
 跳到解码器
-DX码列表
+I3A 登记的DX码列表
 在国际影像行业协会（I3A）登记的第 1 部分编号和产品，发表于
 DX Codes for 135-Size Film
 （2008 年 2 月）。选择一个第 1 部分编号即可筛选列表。
@@ -1502,6 +1502,71 @@ DX码
 --- facts
 address: ?dx=96-12/14A&lang=zh-CN
 bars, data track: 1010101100000011000011101000101
+result lists: 2 films
+
+=== desktop / a code, its raw fields open
+--- strip: as in "desktop / empty", but
++8	23
+-8	0
++11	79
+-11	0
++13	15
+-13	0
++15	23
+-15	0
+--- result
+有效的DX编码
+显示示例
+KODAK Professional BW400CN Film
+第 1 部分 = 79 分配给了 Eastman Kodak Company。
+I3A
+，
+KODAK Professional BW400CN Film
+，
+2008 年仍在生产
+BFD
+，
+Kodak Professional BW400CN Film
+，
+停产
+，
+2004 至 2014。
+备注：Chromogenic film
+暗盒编号 212794、312794、412794
+在 The Big Film Database 上查看DX 79-15
+（在新标签页中打开）
+该网站有这些胶卷的图片。由社区维护。
+DX码
+79-15
+第 1 部分 = 79，第 2 部分 = 15
+片边印的画幅号
+23
+全画幅位置；半画幅计数 46。
+暗盒编号
+?
+1279
+?
+通常是这种胶片暗盒条码中间的四位数字。首位数字由制造厂自行安排，末位表示可拍摄张数。
+原始字段
+字段 位 二进制 值
+输入模式 1–6 101010 固定图案
+第 1 部分 7–13 1001111 79
+未指定位 14 0 空白，正确
+第 2 部分 15–18 1111 15
+画幅号 19–24 010111 23
+A 标志 25 0 全画幅位置
+未指定位 26 0 空白，正确
+奇偶检验位 27 1 应为 1，相符
+输出模式 28–31 0101 固定图案
+数据道：1010101001111011110101110010101
+时钟道：1111101010101010101010101010111
+文本形式（zxing-cpp 和 Zint 使用的格式）：79-15/23
+@title 国际影像行业协会
+@title The Big Film Database
+--- facts
+address: ?dx=79-15/23&lang=zh-CN
+focus: summary.
+bars, data track: 1010101001111011110101110010101
 result lists: 2 films
 
 === desktop / a code, mirrored
@@ -1725,37 +1790,178 @@ result lists: 4 films
 
 === desktop / a code that fails its check
 --- strip: as in "desktop / empty", but
-+8	23
++3	9
++9	23
 -8	0
-+11	87
++12	95
 -11	0
-+13	15
++14	15
 -13	0
-+15	23
++16	23
 -15	0
++20	✗
+-19	✓
 --- result
-有效的DX编码
+奇偶校验未通过
 显示示例
-未列出的 Ferrania Imaging 胶片
-第 1 部分 = 87 分配给了 Ferrania Imaging Technologies。
-在 2008 年 I3A 登记表和 The Big Film Database 中都没有找到。
+可能有一根条读错了：请检查模糊或有划痕的条，或胶片上的下一个条码。
+只改一位的可能修正
+在第 8 位加一根条
+127-15，画幅 23：Kodak Kodacolor VR100-4 Gen 4
+去掉第 9 位的条
+79-15，画幅 23：KODAK Professional BW400CN Film
+去掉第 15 位的条
+95-7，画幅 23：Kodak 400 Color Negative Film
+去掉第 16 位的条
+95-11，画幅 23：Kodak EKTAR 100 - Code : 5301 / 3101 – CX
+去掉第 17 位的条
+95-13，画幅 23：Kodak Portra 400 new
+去掉第 18 位的条
+95-14，画幅 23：Kodak Portra 160 (new)
+在第 19 位加一根条
+95-15，画幅 55：Kodak ULTRA MAX 400 Film GC400
+去掉第 20 位的条
+95-15，画幅 7：Kodak ULTRA MAX 400 Film GC400
+在第 21 位加一根条
+95-15，画幅 31：Kodak ULTRA MAX 400 Film GC400
+去掉第 22 位的条
+95-15，画幅 19：Kodak ULTRA MAX 400 Film GC400
+去掉第 23 位的条
+95-15，画幅 21：Kodak ULTRA MAX 400 Film GC400
+去掉第 24 位的条
+95-15，画幅 22：Kodak ULTRA MAX 400 Film GC400
+在第 25 位加一根条
+95-15，画幅 23A：Kodak ULTRA MAX 400 Film GC400
+去掉第 27 位的条
+95-15，画幅 23：Kodak ULTRA MAX 400 Film GC400
+另有 5 个修正能得到有效但未列出的编码
+填写结果：Kodak ULTRA MAX 400 Film GC400
+编码还没有通过检查，所以改正读错的条之后，这里可能会变。
+第 1 部分 = 95 分配给了 Eastman Kodak Company。
+不在 2008 年登记表中；名称来自社区数据库。
+BFD
+，
+Kodak ULTRA MAX 400 Film GC400
+，
+可能已停产
+，
+2006 起。
+备注：Kodak Versatility Plus 400 in US, Farbwelt 400 in Germany
+暗盒编号 915353
+在 The Big Film Database 上查看DX 95-15
+（在新标签页中打开）
+该网站有这些胶卷的图片。由社区维护。
 DX码
-87-15
-第 1 部分 = 87，第 2 部分 = 15
+95-15
+第 1 部分 = 95，第 2 部分 = 15
 片边印的画幅号
 23
 全画幅位置；半画幅计数 46。
 暗盒编号
 ?
-1407
+1535
 ?
 通常是这种胶片暗盒条码中间的四位数字。首位数字由制造厂自行安排，末位表示可拍摄张数。
 原始字段
+@title The Big Film Database
 --- facts
-address: ?dx=87-15/23&lang=zh-CN
+address: ?bits=1010101011111011110101110010101&lang=zh-CN
 focus: button.cell
 toolbar shows: help-dot long* format-short mirror-toggle undo redo(off) clear
-bars, data track: 1010101010111011110101110010101
+bars, data track: 1010101011111011110101110010101
+result lists: 1 films
+
+=== desktop / a code that fails its check, the other corrections open
+--- strip: as in "desktop / empty", but
++8	23
+-8	0
++11	95
+-11	0
++13	15
+-13	0
++15	23
+-15	0
++19	✗
+-19	✓
+--- result
+奇偶校验未通过
+显示示例
+可能有一根条读错了：请检查模糊或有划痕的条，或胶片上的下一个条码。
+只改一位的可能修正
+在第 8 位加一根条
+127-15，画幅 23：Kodak Kodacolor VR100-4 Gen 4
+去掉第 9 位的条
+79-15，画幅 23：KODAK Professional BW400CN Film
+去掉第 15 位的条
+95-7，画幅 23：Kodak 400 Color Negative Film
+去掉第 16 位的条
+95-11，画幅 23：Kodak EKTAR 100 - Code : 5301 / 3101 – CX
+去掉第 17 位的条
+95-13，画幅 23：Kodak Portra 400 new
+去掉第 18 位的条
+95-14，画幅 23：Kodak Portra 160 (new)
+在第 19 位加一根条
+95-15，画幅 55：Kodak ULTRA MAX 400 Film GC400
+去掉第 20 位的条
+95-15，画幅 7：Kodak ULTRA MAX 400 Film GC400
+在第 21 位加一根条
+95-15，画幅 31：Kodak ULTRA MAX 400 Film GC400
+去掉第 22 位的条
+95-15，画幅 19：Kodak ULTRA MAX 400 Film GC400
+去掉第 23 位的条
+95-15，画幅 21：Kodak ULTRA MAX 400 Film GC400
+去掉第 24 位的条
+95-15，画幅 22：Kodak ULTRA MAX 400 Film GC400
+在第 25 位加一根条
+95-15，画幅 23A：Kodak ULTRA MAX 400 Film GC400
+去掉第 27 位的条
+95-15，画幅 23：Kodak ULTRA MAX 400 Film GC400
+另有 5 个修正能得到有效但未列出的编码
+去掉第 7 位的条
+31-15，画幅 23（不在列表中）
+去掉第 10 位的条
+87-15，画幅 23（不在列表中）
+去掉第 11 位的条
+91-15，画幅 23（不在列表中）
+去掉第 12 位的条
+93-15，画幅 23（不在列表中）
+去掉第 13 位的条
+94-15，画幅 23（不在列表中）
+填写结果：Kodak ULTRA MAX 400 Film GC400
+编码还没有通过检查，所以改正读错的条之后，这里可能会变。
+第 1 部分 = 95 分配给了 Eastman Kodak Company。
+不在 2008 年登记表中；名称来自社区数据库。
+BFD
+，
+Kodak ULTRA MAX 400 Film GC400
+，
+可能已停产
+，
+2006 起。
+备注：Kodak Versatility Plus 400 in US, Farbwelt 400 in Germany
+暗盒编号 915353
+在 The Big Film Database 上查看DX 95-15
+（在新标签页中打开）
+该网站有这些胶卷的图片。由社区维护。
+DX码
+95-15
+第 1 部分 = 95，第 2 部分 = 15
+片边印的画幅号
+23
+全画幅位置；半画幅计数 46。
+暗盒编号
+?
+1535
+?
+通常是这种胶片暗盒条码中间的四位数字。首位数字由制造厂自行安排，末位表示可拍摄张数。
+原始字段
+@title The Big Film Database
+--- facts
+address: ?bits=1010101011111011110101110010101&lang=zh-CN
+focus: summary.
+toolbar shows: help-dot long* format-short mirror-toggle undo redo(off) clear
+bars, data track: 1010101011111011110101110010101
+result lists: 1 films
 
 === desktop / the all-zero code
 --- result
@@ -2307,7 +2513,7 @@ Find a film lists: 1 films
 有效的DX编码
 显示示例
 HP5 PLUS
-第 1 部分 = 109 分配给了 Harman Technologies (ILFORD Photo)。
+第 1 部分 = 109 分配给了 Harman Technologies。
 I3A
 ，
 HP5 PLUS
@@ -2383,7 +2589,7 @@ DX码
 +10	，
 +11	DX 109-9
 +12	，
-+13	Harman Technologies (ILFORD Photo)。
++13	Harman Technologies。
 +14	显示条码
 +15	BFD
 +16	，
@@ -3689,6 +3895,14 @@ strip cell: 22 px
 strip layout: long, scrolls sideways
 strip cell: 22 px
 
+=== tablet / a code, its raw fields open
+--- strip: as in "desktop / a code, its raw fields open", but
++21	左右滚动可以看到整个片条。
+--- How it works: as in "tablet / empty"
+--- facts
+strip layout: long, scrolls sideways
+strip cell: 22 px
+
 === tablet / a code, mirrored
 --- strip: as in "desktop / a code, mirrored", but
 +21	左右滚动可以看到整个片条。
@@ -3712,6 +3926,14 @@ strip cell: 22 px
 
 === tablet / a code that fails its check
 --- strip: as in "desktop / a code that fails its check", but
++22	左右滚动可以看到整个片条。
+--- How it works: as in "tablet / empty"
+--- facts
+strip layout: long, scrolls sideways
+strip cell: 22 px
+
+=== tablet / a code that fails its check, the other corrections open
+--- strip: as in "desktop / a code that fails its check, the other corrections open", but
 +21	左右滚动可以看到整个片条。
 --- How it works: as in "tablet / empty"
 --- facts
@@ -3929,6 +4151,16 @@ strip cell: 22 px
 strip layout: long, scrolls sideways
 strip cell: 22 px
 
+=== phone / a code, its raw fields open
+--- intro: as in "phone / empty"
+--- copy steps: as in "phone / empty"
+--- strip: as in "desktop / a code, its raw fields open", but
++21	左右滚动可以看到整个片条。
+--- How it works: as in "phone / empty"
+--- facts
+strip layout: long, scrolls sideways
+strip cell: 22 px
+
 === phone / a code, mirrored
 --- intro: as in "phone / empty"
 --- copy steps: as in "phone / empty"
@@ -3963,6 +4195,16 @@ strip cell: 22 px
 --- intro: as in "phone / empty"
 --- copy steps: as in "phone / empty"
 --- strip: as in "desktop / a code that fails its check", but
++22	左右滚动可以看到整个片条。
+--- How it works: as in "phone / empty"
+--- facts
+strip layout: long, scrolls sideways
+strip cell: 22 px
+
+=== phone / a code that fails its check, the other corrections open
+--- intro: as in "phone / empty"
+--- copy steps: as in "phone / empty"
+--- strip: as in "desktop / a code that fails its check, the other corrections open", but
 +21	左右滚动可以看到整个片条。
 --- How it works: as in "phone / empty"
 --- facts

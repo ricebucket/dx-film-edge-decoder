@@ -240,7 +240,10 @@ describe('I3A Part 1 assignments', () => {
     assert.equal(sensitizerOf(8).label, 'FUJIFILM Corporation');
     assert.equal(sensitizerOf(79).label, 'Eastman Kodak');
     assert.equal(sensitizerOf(109).label, 'Harman Technologies');
-    assert.equal(sensitizerOf(109).aka, 'ILFORD Photo');
+    // A maker has the two names the I3A list gives it and no other: the list calls the maker of the ILFORD films Harman Technologies.
+    assert.equal(sensitizerOf(109).name, 'Harman Technologies');
+    for (const maker of data.sensitizers) assert.deepEqual(Object.keys(maker), ['label', 'name'], maker.label);
+    assert.doesNotMatch(JSON.stringify([data.sensitizers, data.products, data.augmented]), /ilford/i);
     assert.equal(sensitizerOf(88).name, 'Shanghai General Photosensitive Film Factory');
     assert.equal(sensitizerOf(9).name, 'SVEMA Production Association');
     assert.equal(data.part1[33][1], 1, '33 is an APS number');

@@ -51,10 +51,10 @@ export const WORDS = [
   ['hp5+', ['hp5+ → hp5']],
   ['(kodak)', ['(kodak) → kodak']],
   ['portra,400', ['portra,400 → portra400']],
-  // A mark typed on its own is a word, matched as typed: only rows that have it are found.
-  ['kodak - gold', ['kodak', 'typed -', 'gold']],
   // A letter against digits joined by a mark makes them such a word too.
   ['vr100-2', ['vr100-2 → vr1002']],
+  // A mark typed on its own is a word, matched as typed: only rows that have it are found.
+  ['kodak - gold', ['kodak', 'typed -', 'gold']],
 
   // Digits joined by marks are a number, with any dash as a hyphen and
   // without the marks around them.
@@ -109,6 +109,8 @@ export const WORDS = [
 //   starts            every word starts a word of the name
 //   inName            the name has the text as typed
 //   pieces            the name has every word somewhere, not side by side
+//                     (a word typed with a mark as typed, any other by its
+//                     letters and digits)
 //   elsewhere         every word is a whole word of some field
 //   elsewhereStarts   every word starts a word of some field
 //   elsewhereInside   every word is somewhere in the row's fields
@@ -144,6 +146,9 @@ export const LEVELS = [
   // A mark typed against a part of a word counts: the name has "odak", not "odak,".
   ['odak, ilm', 'tmax', 'elsewhereInside'],
   ['odak, t', 'tmax', 'elsewhereInside'],
+  // A word typed without the mark its name has is matched by its letters and digits: "tmax" is the name's "t-max".
+  ['tmax ilm', 'tmax', 'pieces'],
+  ['t-max ilm', 'tmax', 'pieces'],
   // Outside the name: a whole word, the start of one, the inside of one.
   ['eastman', 'tmax', 'elsewhere'],
   ['pan', 'tmax', 'elsewhere'],

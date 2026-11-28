@@ -145,6 +145,21 @@ export const MUTANTS = [
     fails: unit('search', 'matches its example row as well as the table says'),
   },
   {
+    name: 'search: a mark typed against a part of a word is left out where the name is asked for each word',
+    change: [['site/js/dx-lookup.js', "inName: (h) => h.name.includes(t) || (word.kind === 'letters' && word.key === t && (", "inName: (h) => h.name.includes(t) || (word.kind === 'letters' && ("]],
+    fails: unit('search', 'matches its example row as well as the table says'),
+  },
+  {
+    name: 'search: a word typed without the mark its name has counts for the name only as typed',
+    change: [['site/js/dx-lookup.js', 'if (tests.every((k) => k.inName(h))) return MATCH.pieces;', 'if (tests.every((k) => h.name.includes(k.t))) return MATCH.pieces;']],
+    fails: unit('search', 'matches its example row as well as the table says'),
+  },
+  {
+    name: 'search: a mark typed against a part of a word is left out where the name is asked for the text as typed',
+    change: [['site/js/dx-lookup.js', 'if (h.name.includes(text)) return MATCH.inName;', "if (h.name.includes(text.replace(/[^\\p{L}\\p{N} ]+( |$)/gu, '$1'))) return MATCH.inName;"]],
+    fails: unit('search', 'matches its example row as well as the table says'),
+  },
+  {
     name: 'search: two levels change places',
     change: [['site/js/dx-lookup.js', 'starts: 8.5, inName: 8,', 'starts: 8, inName: 8.5,']],
     fails: unit('search', 'the levels are numbers from 10 down'),
@@ -358,6 +373,11 @@ export const MUTANTS = [
     fails: unit('codec', 'says which cells can be changed'),
   },
   {
+    name: 'a bar in an unassigned cell comes along to the other layout',
+    change: [['site/js/dx-codec.js', '      .map((c) => (!c.editable ? String(c.fixed) : c.cell <= shared ? bits[c.cell - 1] : \'0\'))', '      .map((c) => (!c.editable && c.cell !== 14 ? String(c.fixed) : c.cell <= shared ? bits[c.cell - 1] : \'0\'))']],
+    fails: unit('codec', 'transplant keeps Part 1 and Part 2'),
+  },
+  {
     name: 'an unassigned cell can be changed again (the strip): a click, a key or a stroke puts a bar in it',
     change: [['site/js/dx-codec.js', "          editable: f.kind !== 'fixed' && f.kind !== 'blank',\n", "          editable: f.kind !== 'fixed',\n"]],
     fails: e2e('decoder', 'the two unassigned cells take no bar'),
@@ -366,6 +386,31 @@ export const MUTANTS = [
     name: 'an address can put a bar in a cell that is the same on every film',
     change: [['site/js/app.js', "    codec.layout(format).map((c) => (c.editable ? cells[c.cell - 1] : String(c.fixed))).join('');\n", "    cells;\n"]],
     fails: e2e('decoder', 'the two unassigned cells take no bar'),
+  },
+  {
+    name: 'Backspace right after the last cell was typed takes back the key before it',
+    change: [['site/js/ui-strip.js', '            if (typedLast === cellNo) setCell(cellNo, false);\n            else if (back !== undefined) {', '            if (back !== undefined) {']],
+    fails: e2e('decoder', 'Backspace right after the last cell was typed takes that key back'),
+  },
+  {
+    name: 'the last cell is still the one just typed after the arrow keys went away from it and back',
+    change: [['site/js/ui-strip.js', '        e.preventDefault();\n        typedLast = null;\n        if (target !== undefined && target !== null) moveFocus(target);', '        e.preventDefault();\n        if (target !== undefined && target !== null) moveFocus(target);']],
+    fails: e2e('decoder', 'Backspace right after the last cell was typed takes that key back'),
+  },
+  {
+    name: 'the last cell is still the one just typed after its key was undone',
+    change: [['site/js/ui-strip.js', '      if (outside) typedLast = null;\n', '']],
+    fails: e2e('decoder', 'Backspace right after the last cell was typed takes that key back'),
+  },
+  {
+    name: 'the last cell is still the one just typed after focus left the strip and came back',
+    change: [['site/js/ui-strip.js', '        if (!track.contains(e.relatedTarget)) typedLast = null;\n', '']],
+    fails: e2e('decoder', 'Backspace right after the last cell was typed takes that key back'),
+  },
+  {
+    name: 'the last cell is still the one just typed after a press on it',
+    change: [['site/js/ui-strip.js', '        if (!btn || e.button !== 0) return;\n        typedLast = null;\n', '        if (!btn || e.button !== 0) return;\n']],
+    fails: e2e('decoder', 'Backspace right after the last cell was typed takes that key back'),
   },
   {
     name: 'an unassigned cell on the strip is named as a cell of the start and stop patterns is',
@@ -379,12 +424,12 @@ export const MUTANTS = [
   },
   {
     name: 'the photo reader takes a scratched-off start or stop bar for a bar where there is none, and gives no reading',
-    change: [['site/js/dx-image.js', '.some((c) => c.fixed === 0 && reading.bits[c.cell - 1] === \'1\')) return reading;', '.some((c) => c.fixed !== null && Number(reading.bits[c.cell - 1]) !== c.fixed)) return reading;']],
+    change: [['site/js/dx-image.js', '.filter((c) => c.fixed === 0 && reading.bits[c.cell - 1] === \'1\')', '.filter((c) => c.fixed !== null && Number(reading.bits[c.cell - 1]) !== c.fixed)']],
     fails: unit('image', 'a start or stop bar scratched off still reads'),
   },
   {
     name: 'the photo reader says nothing of where it looked when it gives no reading for such a bar',
-    change: [['site/js/dx-image.js', "reason: reading.elevenBars ? 'eleven' : 'extra-bar', format, reversed, polarity, slope, clockY, x0, unit, cells, clockScore };", "reason: reading.elevenBars ? 'eleven' : 'extra-bar' };"]],
+    change: [['site/js/dx-image.js', "reason: reading.elevenBars ? 'eleven' : 'extra-bar', format, reversed, polarity, slope, clockY, dataY, x0, unit, cells, clockScore, stray };", "reason: reading.elevenBars ? 'eleven' : 'extra-bar' };"]],
     fails: unit('image', 'a bar where every film has a gap, as a speck of dirt leaves'),
   },
   {
@@ -393,9 +438,48 @@ export const MUTANTS = [
     fails: unit('image', 'boxed too tightly to read either way'),
   },
   {
+    name: 'the photo shows no mark on a code that is not given for such a bar',
+    change: [['site/js/ui-photo.js', '      else if (result && result.stray) drawRefused(ctx, k, dpr);\n', '']],
+    fails: e2e('photo', 'is marked on the photo: a frame around it, and the cell that has the bar'),
+  },
+  {
+    name: 'the mark of such a bar is on another cell when the film is seen from the back',
+    change: [['site/js/ui-photo.js', 'const x = r.x0 + (r.reversed ? r.cells - cell : cell - 1) * r.unit;\n        const y = r.dataY', 'const x = r.x0 + (cell - 1) * r.unit;\n        const y = r.dataY']],
+    fails: e2e('photo', 'is marked on the photo: a frame around it, and the cell that has the bar'),
+  },
+  {
+    name: 'the reader does not say which cells have such a bar',
+    change: [['site/js/dx-image.js', 'x0, unit, cells, clockScore, stray };', 'x0, unit, cells, clockScore, stray: [] };']],
+    fails: unit('image', 'a bar where every film has a gap, as a speck of dirt leaves'),
+  },
+  {
     name: 'the photo panel has no words for a reading refused for such a bar',
     change: [['site/js/ui-photo.js', "    'extra-bar': t('A valid code could not be read: a bar is where none belongs.'),\n", '']],
     fails: e2e('photo', 'a bar where every film has a gap is no code to the reader'),
+  },
+
+  // ---- The sources stay as they are written
+  {
+    name: 'the build gives a maker of the I3A list a name that the list does not have',
+    change: [['scripts/build-data.mjs', "    return { label, name };\n", "    return label === 'Harman Technologies' ? { label, name, aka: 'ILFORD Photo' } : { label, name };\n"]],
+    fails: unit('data', 'match the CSV sources'),
+  },
+
+  // ---- The small drawings
+  {
+    name: 'a drawing that nothing draws is back in the list',
+    change: [['site/js/ui-dom.js', "    chevron: 'm7 10 5 5 5-5',\n  };", "    chevron: 'm7 10 5 5 5-5',\n    arrow: 'M5 12h14M13 6l6 6-6 6',\n  };"]],
+    fails: unit('app', 'every small drawing in the list is drawn somewhere on the page'),
+  },
+  {
+    name: 'the status of a valid code asks for a drawing that the list does not have',
+    change: [['site/js/ui-result.js', "icon('check')", "icon('tick')"]],
+    fails: unit('app', 'every drawing asked for is in the list'),
+  },
+  {
+    name: 'a kind of the bar above the strip names a drawing that the list does not have',
+    change: [['site/js/ui-source.js', "icon: 'barcode'", "icon: 'bars'"]],
+    fails: unit('app', 'every drawing asked for is in the list'),
   },
 
   // ---- The photo reader
@@ -403,6 +487,16 @@ export const MUTANTS = [
     name: 'the strip watches its scroller for its width again',
     change: [['site/js/ui-strip.js', 'if (resizeObserver) resizeObserver.observe(width);', 'if (resizeObserver) resizeObserver.observe(scroller);']],
     fails: e2e('photo', 'starts and stops scrolling with a photo'),
+  },
+  {
+    name: 'the photo panel never promises corrections for a reading that fails its checks',
+    change: [['site/js/ui-photo.js', '        notes.push(codec.nearMisses(onStrip, r.format).length\n', '        notes.push(false\n']],
+    fails: e2e('photo', 'promises the corrections that the strip then lists'),
+  },
+  {
+    name: 'the photo panel promises corrections for the code as read, not as the strip will have it',
+    change: [['site/js/ui-photo.js', '        notes.push(codec.nearMisses(onStrip, r.format).length\n', '        notes.push(codec.nearMisses(r.bits, r.format).length\n']],
+    fails: e2e('photo', 'promises the corrections that the strip then lists'),
   },
   {
     name: 'a paste takes the first image, file or not',
@@ -672,8 +766,8 @@ export const MUTANTS = [
     fails: e2e('lookup', 'stands before its name as three letters'),
   },
   {
-    name: 'a film row: its source is a piece of its own, which a long name leaves alone on a line',
-    change: [['site/js/ui-result.js', "      h('span', { class: 'match__title' }, sourceTag(kind), said(), dot(), h('span', { class: 'match__name' }, film.name)),", "      sourceTag(kind),\n      h('span', { class: 'match__name' }, film.name),"]],
+    name: "a film row: its name is a piece of its own, which leaves its source's letters alone on a line",
+    change: [['site/css/style.css', '.match__name {\n  font-weight: 600;\n}\n', '.match__name {\n  display: block;\n  font-weight: 600;\n}\n']],
     fails: e2e('lookup', 'stands before its name as three letters'),
   },
   {
@@ -685,6 +779,11 @@ export const MUTANTS = [
     name: 'the source tag has an outline, as a button has',
     change: [['site/css/style.css', '  letter-spacing: 0.02em;\n  text-decoration: none;\n', '  letter-spacing: 0.02em;\n  text-decoration: none;\n  border: 1px solid var(--rule-strong);\n']],
     fails: e2e('site', 'gray letters on a gray tint with square corners'),
+  },
+  {
+    name: 'in contrast themes the dot after a row’s source letters touches the film’s name',
+    change: [['site/css/style.css', '  .match__title .row-dot {\n    margin: 0 10px 0 2px;\n  }\n', '']],
+    fails: e2e('lookup', 'source letters has as much room on each side'),
   },
   {
     name: 'the source tags are as wide as their own letters, so the names after them start at two places',
@@ -770,6 +869,11 @@ export const MUTANTS = [
     fails: e2e('site', 'sees a part of the page that moves as a whole'),
   },
   {
+    name: 'compared with a folder: a copy of site/ itself is refused again',
+    change: [['scripts/check-regressions.mjs', "  return existsSync(join(folder, 'index.html')) && existsSync(join(folder, 'js', 'app.js')) ? folder : null;\n", '  return null;\n']],
+    fails: unit('regressions', 'takes a copy of the project and a copy of its site/ alike'),
+  },
+  {
     name: 'reduced motion: transitions only shortened',
     change: [['site/css/style.css', '    transition: none !important;', '    transition-duration: 1ms !important;']],
     fails: e2e('site', 'with reduced motion nothing'),
@@ -810,6 +914,16 @@ export const MUTANTS = [
     fails: e2e('i18n', 'a name that ends in a period'),
   },
   {
+    name: 'a language chosen right after a link to a section keeps the place in the section above, which is not as tall in the other language',
+    change: [['site/js/app.js', '.filter((s) => s.getBoundingClientRect().top <= line + 1)', '.filter((s) => s.getBoundingClientRect().top <= 0)']],
+    fails: e2e('site', 'right after a link to a section keeps the section where the link put it'),
+  },
+  {
+    name: 'the place kept across a language change is gone back to before the strips show the line that says they scroll sideways',
+    change: [['site/js/app.js', '    if (place) requestAnimationFrame(() => goToPlace(place));\n', '    if (place) goToPlace(place);\n']],
+    fails: e2e('site', 'right after a link to a section keeps the section where the link put it', 'iphone'),
+  },
+  {
     name: 'a triple-click on a short line of the decoder page selects the line break after it too',
     change: [['site/js/app.js', '    DX.dom.trimTripleClicks();\n', '']],
     fails: e2e('site', 'a triple-click on a short line'),
@@ -845,6 +959,11 @@ export const MUTANTS = [
     fails: e2e('site', 'a triple-click on a short line'),
   },
   {
+    name: 'three quick clicks on a control set a text selected before anew, without its line break',
+    change: [['site/js/ui-dom.js', '      if (!selection.containsNode(e.target, true)) return;\n', '']],
+    fails: e2e('site', 'three quick clicks on a control leave a text selected before as it was'),
+  },
+  {
     name: 'the result is drawn anew as a whole by every edit, its list of films moved into it',
     change: [['site/js/ui-result.js', '    if (!kept || kept.grid.parentNode !== container) {', '    if (true) {']],
     fails: e2e('lookup', 'keeps the result’s list as it was'),
@@ -856,7 +975,7 @@ export const MUTANTS = [
   },
   {
     name: 'the result moves the parts it keeps: its children are put in again, all of them',
-    change: [['site/js/ui-dom.js', '      if (child === at) at = at.nextSibling;\n      else el.insertBefore(child, at);', '      el.insertBefore(child, at);']],
+    change: [['site/js/ui-dom.js', '      if (child === at) at = at.nextSibling;\n      else el.insertBefore(child, at);', '      if (child === at) at = at.nextSibling;\n      el.insertBefore(child, at);']],
     fails: e2e('lookup', 'keeps the result’s list as it was'),
   },
   {
@@ -883,6 +1002,16 @@ export const MUTANTS = [
     name: 'an edit makes the list rules again for each list',
     change: [['site/js/i18n.js', "rules(Intl.ListFormat, current.code, { type: 'disjunction' })", "new Intl.ListFormat(current.code, { type: 'disjunction' })"]],
     fails: e2e('decoder', 'plural and list rules are made once'),
+  },
+  {
+    name: 'the box under a failed check names the problem again, which its status says',
+    change: [['site/js/ui-result.js', "        return text ? h('div', { class: 'problem' }, h('p', null, text)) : null;", "        return text ? h('div', { class: 'problem' }, h('p', { class: 'problem__title' }, explainIssue(issue).title), h('p', null, text)) : null;"]],
+    fails: e2e('decoder', 'a misread bar fails parity and the right correction is offered'),
+  },
+  {
+    name: 'the status of a failed check counts problems again and does not name the one there is',
+    change: [['site/js/ui-result.js', "h('span', null, explainIssue(d.issues[0]).title));", "h('span', null, 'One problem to check'));"]],
+    fails: e2e('decoder', 'cells can be typed with the keyboard'),
   },
   {
     name: "the result's title takes no focus",
@@ -939,6 +1068,11 @@ export const MUTANTS = [
     fails: unit('data', 'carry attribution for the CC BY-SA data'),
   },
   {
+    name: 'a Chinese document has a colon inside its bold marks again, so GitHub shows the ** as typed',
+    change: [['DEVELOPMENT.zh-CN.md', '- **胶片数据**：按', '- **胶片数据：**按']],
+    fails: unit('links', 'bold and italics in the documents are marked so that GitHub shows them'),
+  },
+  {
     name: 'the deploy does not wait for the browser tests',
     change: [['.github/workflows/tests.yml', '    needs: [unit, browser]\n', '    needs: [unit]\n']],
     fails: unit('e2e-tags', 'deploys only after every job passed'),
@@ -974,6 +1108,16 @@ export const MUTANTS = [
     fails: unit('e2e-tags', 'kept by the Ubuntu release of the runner too'),
   },
   {
+    name: 'GitHub keeps the browsers without the installed version of Playwright in the key',
+    change: [['.github/workflows/tests.yml', '-${{ steps.playwright.outputs.version }}-', '-']],
+    fails: unit('e2e-tags', 'keeps its browsers between runs by the version installed'),
+  },
+  {
+    name: 'GitHub installs one fixed version of Playwright again',
+    change: [['.github/workflows/tests.yml', 'npm install -g @playwright/test @axe-core', 'npm install -g @playwright/test@1.65.1 @axe-core']],
+    fails: unit('e2e-tags', 'keeps its browsers between runs by the version installed'),
+  },
+  {
     name: 'a run anywhere leaves out accessibility scans as GitHub does',
     change: [['tests/e2e/on-github.cjs', '  if (!onGitHub || languages.length < themes.length) return true;', '  if (languages.length < themes.length) return true;']],
     fails: unit('e2e-tags', 'GitHub leaves out only the second theme'),
@@ -988,7 +1132,7 @@ export const MUTANTS = [
   {
     name: 'before-push: leaves out the mutants',
     change: [['scripts/before-push.mjs', "  { name: 'mutants', script: 'test:mutants' },\n", '']],
-    fails: unit('before-push', 'runs the commands that DEVELOPING.md lists under it'),
+    fails: unit('before-push', 'runs the commands that DEVELOPMENT.md lists under it'),
   },
   {
     name: 'before-push: goes on after a step that failed',
@@ -1030,6 +1174,87 @@ export const MUTANTS = [
     change: [['scripts/before-push.mjs', '  for (const [file, other] of withoutOtherVersion(changed)) lines.push(`- ${file} is changed and its other version, ${other}, is not.`);\n', '']],
     fails: unit('before-push', 'ends with what is left to do by hand'),
   },
+  // The command itself, played in a project of its own: asking git, running a step, ending the run.
+  {
+    name: 'before-push: the run ends with status 0 after a step failed',
+    change: [['scripts/before-push.mjs', "    process.exit(1);\n  }\n  console.log('\\nEvery step passed.');", "  }\n  console.log('\\nEvery step passed.');"]],
+    fails: unit('before-push', 'before-push itself runs every step'),
+  },
+  {
+    name: 'before-push: the steps that were not run are not named at the end',
+    change: [['scripts/before-push.mjs', "${notRun ? ` Not run: ${notRun}.` : ''}", '']],
+    fails: unit('before-push', 'before-push itself runs every step'),
+  },
+  {
+    name: 'before-push: a step stopped by a signal ends with status 0, as one that passed',
+    change: [['scripts/before-push.mjs', "return spawnSync(process.execPath, [...own, ...args], { cwd: ROOT, stdio: 'inherit' }).status ?? 1;", "return spawnSync(process.execPath, [...own, ...args], { cwd: ROOT, stdio: 'inherit' }).status ?? 0;"]],
+    fails: unit('before-push', 'before-push itself runs every step'),
+  },
+  {
+    name: 'before-push: the steps run in the folder the command was started in, not in the project',
+    change: [['scripts/before-push.mjs', "return spawnSync(process.execPath, [...own, ...args], { cwd: ROOT, stdio: 'inherit' }).status ?? 1;", "return spawnSync(process.execPath, [...own, ...args], { stdio: 'inherit' }).status ?? 1;"]],
+    fails: unit('before-push', 'before-push itself runs every step'),
+  },
+  {
+    name: 'before-push: --keep-going does nothing',
+    change: [['scripts/before-push.mjs', "keepGoing: args.includes('--keep-going')", 'keepGoing: false']],
+    fails: unit('before-push', 'before-push itself runs every step'),
+  },
+  {
+    name: 'before-push: --videos does nothing',
+    change: [['scripts/before-push.mjs', "videos: args.includes('--videos')", 'videos: false']],
+    fails: unit('before-push', 'before-push itself runs every step'),
+  },
+  {
+    name: 'before-push: a changed strip asks for no step by hand',
+    change: [['scripts/before-push.mjs', "  [/^site\\/js\\/ui-strip\\.js$/, 'The strip changed: measure the cost of moving the mouse across the cells, at pixel ratio 1 and at 2.'],\n", '']],
+    fails: unit('before-push', 'names the steps by hand that go with a part changed since the last push'),
+  },
+  {
+    name: 'before-push: the parts are looked for among the files not yet committed only',
+    change: [['scripts/before-push.mjs', "  const tracked = base && git('diff', '--name-only', '-z', base);\n", "  const tracked = base && git('diff', '--name-only', '-z', 'HEAD');\n"]],
+    fails: unit('before-push', 'before-push itself repeats the browser tests'),
+  },
+  {
+    name: 'before-push: a new file of browser tests that git does not know yet is not looked at',
+    change: [['scripts/before-push.mjs', "const fresh = git('ls-files', '--others', '--exclude-standard', '-z', '--', ...where);", "const fresh = '';"]],
+    fails: unit('before-push', 'before-push itself repeats the browser tests'),
+  },
+  {
+    name: 'before-push: the browser tests are compared with the last commit, pushed or not',
+    change: [['scripts/before-push.mjs', "(git('merge-base', 'HEAD', '@{upstream}') || git('rev-parse', '--verify', 'HEAD') || '')", "(git('rev-parse', '--verify', 'HEAD') || '')"]],
+    fails: unit('before-push', 'before-push itself repeats the browser tests'),
+  },
+  {
+    name: 'before-push: git is never asked which browser tests changed',
+    change: [['scripts/before-push.mjs', '  return { places, outside, unknown: false };', '  return { places: [], outside: [], unknown: true };']],
+    fails: unit('before-push', 'before-push itself repeats the browser tests'),
+  },
+  {
+    name: "before-push: a renamed file's old name counts as a file of its own",
+    change: [['scripts/before-push.mjs', "    if (/[RC]/.test(entries[i].slice(0, 2))) i += 1; // a renamed file's old name follows it\n", '']],
+    fails: unit('before-push', 'before-push itself repeats the browser tests'),
+  },
+  {
+    name: 'before-push: a license tool that is not installed counts as passed',
+    change: [['scripts/before-push.mjs', '      return 127;\n', '      return 0;\n']],
+    fails: unit('before-push', 'before-push itself, where git and the license tool are not installed'),
+  },
+  {
+    name: 'before-push: a file changed again after it was staged goes unsaid',
+    change: [['scripts/before-push.mjs', "  if (restaged.length) lines.push(", '  if (restaged.length && !changed) lines.push(']],
+    fails: unit('before-push', 'ends with what is left to do by hand'),
+  },
+  {
+    name: 'before-push: every staged file counts as changed again since',
+    change: [['scripts/before-push.mjs', "if (staged !== ' ' && staged !== '?' && since !== ' ') restaged.push", "if (staged !== ' ' && staged !== '?') restaged.push"]],
+    fails: unit('before-push', 'before-push itself repeats the browser tests'),
+  },
+  {
+    name: 'before-push: an option it does not know is passed over, and the steps run',
+    change: [['scripts/before-push.mjs', "  const unknown = args.find((arg) => arg !== '--keep-going' && arg !== '--videos');\n", '  const unknown = undefined;\n']],
+    fails: unit('before-push', 'before-push itself runs nothing when given an option it does not know'),
+  },
 
   // ---- The page's snapshots (`npm run check:regressions`): a change no browser test is written for
   {
@@ -1059,7 +1284,27 @@ export const MUTANTS = [
   },
   {
     name: "snapshot: the code list's Chinese heading gets a space after DX",
-    change: [['site/js/i18n/zh-CN.js', '    "DX code list":\n      "DX码列表",', '    "DX code list":\n      "DX 码列表",']],
+    change: [['site/js/i18n/zh-CN.js', '    "I3A DX code list":\n      "I3A 登记的DX码列表",', '    "I3A DX code list":\n      "I3A 登记的DX 码列表",']],
+    fails: regressions,
+  },
+  {
+    name: 'snapshot: the Chinese page says of a failed parity check that it is passed',
+    change: [['site/js/i18n/zh-CN.js', '    "The parity check fails":\n      "奇偶校验未通过",', '    "The parity check fails":\n      "奇偶校验通过",']],
+    fails: regressions,
+  },
+  {
+    name: 'snapshot: the state named for a code that fails its check holds a valid code again',
+    change: [['tests/regressions/page.zh-CN.txt', 'address: ?bits=1010101011111011110101110010101&lang=zh-CN\nfocus: button.cell\n', 'address: ?dx=87-15/23&lang=zh-CN\nfocus: button.cell\n']],
+    fails: unit('regressions', 'named for a code that fails its check holds one'),
+  },
+  {
+    name: 'snapshot: the data track under “Raw fields” is written backward',
+    change: [['site/js/ui-result.js', "t('Data track') + p.colon, h('code', { class: 'bits' }, d.bits)),", "t('Data track') + p.colon, h('code', { class: 'bits' }, d.bits.split('').reverse().join(''))),"]],
+    fails: regressions,
+  },
+  {
+    name: 'snapshot: the fold of the other one-bar corrections holds no correction',
+    change: [['site/js/ui-result.js', "block.append(h('details', { class: 'fixes__more' }, h('summary', null, summary), list));", "block.append(h('details', { class: 'fixes__more' }, h('summary', null, summary)));"]],
     fails: regressions,
   },
 ];

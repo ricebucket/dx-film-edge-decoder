@@ -86,13 +86,18 @@ it stays that way.
   moving the mouse across the cells at pixel ratio 1 and at 2, with the
   browser's performance panel and the processor slowed. The repo has no script
   for this.
+- **The result or the code list:** measure the cost of an edit of one cell
+  while a long list of films is open, and of a choice in the code list's
+  menus, against the version before the change. The repo has no script for
+  this.
 - **Anything drawn with a background or a mask, in the strip or the result:**
   look at the printed page.
 - **A drawing of film (the strip, the photo samples, the diagrams, the
   cassette):** it stays to scale, sized by the cell
   ([research/05](research/05-reading-real-film.md)).
 - **The photo reader:** 7-bar codes must still be read. Compare what it reads
-  from 7-bar photos with the version before the change.
+  from 7-bar photos with the version before the change. The repo has no script
+  for this.
 - **The codec, or the labels of the diagrams:** run `npm run figures` (part of
   `npm run media`). `npm test` fails while a diagram is out of date.
 - **The film data:** follow
@@ -106,7 +111,6 @@ it stays that way.
 
 1. `npm run before-push`. It runs these in turn and stops at the first that
    fails; `npm run before-push -- --keep-going` runs the rest all the same.
-   It takes about ten minutes, and longer when many browser tests changed.
    - `npm test`: the unit tests. They also check that the data files, the
      diagrams, the texts in every language, the list of mutants and the links
      in the documents are up to date.
@@ -114,11 +118,11 @@ it stays that way.
    - `reuse lint`.
    - `npm run check:regressions`: the page against its snapshots.
    - `npm run test:e2e`: every browser test on the desktop, the Android phone
-     and the iPhone. This is the only run of the Android phone. Port 4173 must
-     be free (or set `E2E_PORT`).
+     and the iPhone. GitHub does not run the Android phone. Port 4173 must be
+     free (or set `E2E_PORT`).
    - `npm run test:repeat` for each browser test that is new or changed since
      the last push: 20 times on each device.
-   - `npm run test:mutants`. It takes about four minutes.
+   - `npm run test:mutants`. Ports 4180 to 4183 must be free.
    - `npm run media`. It records the videos again only when the screenshots
      changed. When only the videos show a change (the photo reader, say),
      `npm run before-push -- --videos` records them in any case.
@@ -136,11 +140,13 @@ it stays that way.
    - the snapshots, screenshots and videos that changed are part of it;
    - each changed document has its other version in it (the command names one
      that has not);
+   - no file was changed again after it was staged (the command names one
+     that was): the steps ran it as it is, and a commit takes it as staged;
    - no file of `site/` carries a deploy stamp (`BUILD = ''` stays empty).
 
 ## What GitHub runs, and what it leaves to the steps above
 
-GitHub runs, on every push and pull request:
+GitHub runs, on every push to `main` and on every pull request:
 
 - `npm test`;
 - every browser test on the desktop, in four parts;
@@ -165,9 +171,17 @@ GitHub does not run:
    to GitHub Pages" comes last.
 2. A browser job that failed keeps its traces for seven days, as an artifact of
    the run.
-3. Only the newest commit of `main` is published. If the site lags behind
+3. GitHub installs the newest Playwright on each run. If a browser job fails
+   and the change cannot explain it, bring the one outside this folder up to
+   date, with its browsers, and run the tests here:
+
+   ```sh
+   cd ~ && npm install @playwright/test@latest && npx playwright install --with-deps chromium webkit
+   ```
+
+4. Only the newest commit of `main` is published. If the site lags behind
    `main` (the newer push's run failed, say), "Run workflow" on `main` in the
    Actions tab publishes it again.
-4. Open the published page and reload it. A tab that was open before the
+5. Open the published page and reload it. A tab that was open before the
    deploy may say "This page is out of date. Reload it." when it loads the
    photo reader.

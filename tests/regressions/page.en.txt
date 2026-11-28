@@ -289,7 +289,7 @@ FUJIFILM Corporation
 38
 39
 42
-Harman Technologies (ILFORD Photo)
+Harman Technologies
 105
 106
 107
@@ -1328,8 +1328,8 @@ Shanghai General Photo Show
 Film data: I3A registry (2008) and The Big Film Database (CC BY-SA 4.0). Code: GPL-3.0 on GitHub. Sources and credits
 --- elsewhere
 Skip to the decoder
-DX code list
-The Part 1 numbers and products registered with the International Imaging Industry Association, as published in
+I3A DX code list
+The Part 1 numbers and products registered with the International Imaging Industry Association (I3A), as published in
 DX Codes for 135-Size Film
 (February 2008). Select a Part 1 number to filter the list.
 --- facts
@@ -1502,6 +1502,71 @@ Raw fields
 --- facts
 address: ?dx=96-12/14A&lang=en
 bars, data track: 1010101100000011000011101000101
+result lists: 2 films
+
+=== desktop / a code, its raw fields open
+--- strip: as in "desktop / empty", but
++8	23
+-8	0
++11	79
+-11	0
++13	15
+-13	0
++15	23
+-15	0
+--- result
+Valid DX code
+Show examples
+KODAK Professional BW400CN Film
+Part 1 = 79 is assigned to Eastman Kodak Company.
+I3A
+,
+KODAK Professional BW400CN Film
+,
+in production in 2008
+BFD
+,
+Kodak Professional BW400CN Film
+,
+discontinued
+,
+2004 to 2014.
+Notes: Chromogenic film
+Cassette numbers 212794, 312794, 412794
+Look up DX 79-15 on The Big Film Database
+(opens in a new tab)
+The site has pictures of the films. Community-maintained.
+DX number
+79-15
+Part 1 = 79, Part 2 = 15
+Printed frame label
+23
+Whole-frame position; half-frame count 46.
+Cassette number
+?
+1279
+?
+Usually the middle four digits of this film’s cassette barcode. The first digit is chosen by the maker, the last gives the roll length.
+Raw fields
+Field Cells Bits Value
+Start 1–6 101010 fixed pattern
+Part 1 7–13 1001111 79
+Unassigned 14 0 empty, as it should be
+Part 2 15–18 1111 15
+Frame 19–24 010111 23
+A flag 25 0 whole frame
+Unassigned 26 0 empty, as it should be
+Parity 27 1 expected 1, matches
+Stop 28–31 0101 fixed pattern
+Data track: 1010101001111011110101110010101
+Clock track: 1111101010101010101010101010111
+Text form (as used by zxing-cpp and Zint): 79-15/23
+@title International Imaging Industry Association
+@title The Big Film Database
+--- facts
+address: ?dx=79-15/23&lang=en
+focus: summary.
+bars, data track: 1010101001111011110101110010101
 result lists: 2 films
 
 === desktop / a code, mirrored
@@ -1725,37 +1790,178 @@ result lists: 4 films
 
 === desktop / a code that fails its check
 --- strip: as in "desktop / empty", but
-+8	23
++3	9
++9	23
 -8	0
-+11	87
++12	95
 -11	0
-+13	15
++14	15
 -13	0
-+15	23
++16	23
 -15	0
++20	✗
+-19	✓
 --- result
-Valid DX code
+The parity check fails
 Show examples
-Unlisted Ferrania Imaging film
-Part 1 = 87 is assigned to Ferrania Imaging Technologies.
-Not found in either the 2008 I3A registry or The Big Film Database.
+One bar is probably misread: check faint or scratched bars, or the next code along the film.
+Possible one-bar corrections
+Add the bar in cell 8
+127-15, frame 23: Kodak Kodacolor VR100-4 Gen 4
+Remove the bar in cell 9
+79-15, frame 23: KODAK Professional BW400CN Film
+Remove the bar in cell 15
+95-7, frame 23: Kodak 400 Color Negative Film
+Remove the bar in cell 16
+95-11, frame 23: Kodak EKTAR 100 - Code : 5301 / 3101 – CX
+Remove the bar in cell 17
+95-13, frame 23: Kodak Portra 400 new
+Remove the bar in cell 18
+95-14, frame 23: Kodak Portra 160 (new)
+Add the bar in cell 19
+95-15, frame 55: Kodak ULTRA MAX 400 Film GC400
+Remove the bar in cell 20
+95-15, frame 7: Kodak ULTRA MAX 400 Film GC400
+Add the bar in cell 21
+95-15, frame 31: Kodak ULTRA MAX 400 Film GC400
+Remove the bar in cell 22
+95-15, frame 19: Kodak ULTRA MAX 400 Film GC400
+Remove the bar in cell 23
+95-15, frame 21: Kodak ULTRA MAX 400 Film GC400
+Remove the bar in cell 24
+95-15, frame 22: Kodak ULTRA MAX 400 Film GC400
+Add the bar in cell 25
+95-15, frame 23A: Kodak ULTRA MAX 400 Film GC400
+Remove the bar in cell 27
+95-15, frame 23: Kodak ULTRA MAX 400 Film GC400
+5 other corrections give valid but unlisted codes
+As copied: Kodak ULTRA MAX 400 Film GC400
+The code does not pass its checks yet, so this will probably change once the misread bar is fixed.
+Part 1 = 95 is assigned to Eastman Kodak Company.
+Not in the 2008 registry; the name comes from the community database.
+BFD
+,
+Kodak ULTRA MAX 400 Film GC400
+,
+possibly discontinued
+,
+from 2006.
+Notes: Kodak Versatility Plus 400 in US, Farbwelt 400 in Germany
+Cassette number 915353
+Look up DX 95-15 on The Big Film Database
+(opens in a new tab)
+The site has pictures of the films. Community-maintained.
 DX number
-87-15
-Part 1 = 87, Part 2 = 15
+95-15
+Part 1 = 95, Part 2 = 15
 Printed frame label
 23
 Whole-frame position; half-frame count 46.
 Cassette number
 ?
-1407
+1535
 ?
 Usually the middle four digits of this film’s cassette barcode. The first digit is chosen by the maker, the last gives the roll length.
 Raw fields
+@title The Big Film Database
 --- facts
-address: ?dx=87-15/23&lang=en
+address: ?bits=1010101011111011110101110010101&lang=en
 focus: button.cell
 toolbar shows: help-dot long* format-short mirror-toggle undo redo(off) clear
-bars, data track: 1010101010111011110101110010101
+bars, data track: 1010101011111011110101110010101
+result lists: 1 films
+
+=== desktop / a code that fails its check, the other corrections open
+--- strip: as in "desktop / empty", but
++8	23
+-8	0
++11	95
+-11	0
++13	15
+-13	0
++15	23
+-15	0
++19	✗
+-19	✓
+--- result
+The parity check fails
+Show examples
+One bar is probably misread: check faint or scratched bars, or the next code along the film.
+Possible one-bar corrections
+Add the bar in cell 8
+127-15, frame 23: Kodak Kodacolor VR100-4 Gen 4
+Remove the bar in cell 9
+79-15, frame 23: KODAK Professional BW400CN Film
+Remove the bar in cell 15
+95-7, frame 23: Kodak 400 Color Negative Film
+Remove the bar in cell 16
+95-11, frame 23: Kodak EKTAR 100 - Code : 5301 / 3101 – CX
+Remove the bar in cell 17
+95-13, frame 23: Kodak Portra 400 new
+Remove the bar in cell 18
+95-14, frame 23: Kodak Portra 160 (new)
+Add the bar in cell 19
+95-15, frame 55: Kodak ULTRA MAX 400 Film GC400
+Remove the bar in cell 20
+95-15, frame 7: Kodak ULTRA MAX 400 Film GC400
+Add the bar in cell 21
+95-15, frame 31: Kodak ULTRA MAX 400 Film GC400
+Remove the bar in cell 22
+95-15, frame 19: Kodak ULTRA MAX 400 Film GC400
+Remove the bar in cell 23
+95-15, frame 21: Kodak ULTRA MAX 400 Film GC400
+Remove the bar in cell 24
+95-15, frame 22: Kodak ULTRA MAX 400 Film GC400
+Add the bar in cell 25
+95-15, frame 23A: Kodak ULTRA MAX 400 Film GC400
+Remove the bar in cell 27
+95-15, frame 23: Kodak ULTRA MAX 400 Film GC400
+5 other corrections give valid but unlisted codes
+Remove the bar in cell 7
+31-15, frame 23 (not in the lists)
+Remove the bar in cell 10
+87-15, frame 23 (not in the lists)
+Remove the bar in cell 11
+91-15, frame 23 (not in the lists)
+Remove the bar in cell 12
+93-15, frame 23 (not in the lists)
+Remove the bar in cell 13
+94-15, frame 23 (not in the lists)
+As copied: Kodak ULTRA MAX 400 Film GC400
+The code does not pass its checks yet, so this will probably change once the misread bar is fixed.
+Part 1 = 95 is assigned to Eastman Kodak Company.
+Not in the 2008 registry; the name comes from the community database.
+BFD
+,
+Kodak ULTRA MAX 400 Film GC400
+,
+possibly discontinued
+,
+from 2006.
+Notes: Kodak Versatility Plus 400 in US, Farbwelt 400 in Germany
+Cassette number 915353
+Look up DX 95-15 on The Big Film Database
+(opens in a new tab)
+The site has pictures of the films. Community-maintained.
+DX number
+95-15
+Part 1 = 95, Part 2 = 15
+Printed frame label
+23
+Whole-frame position; half-frame count 46.
+Cassette number
+?
+1535
+?
+Usually the middle four digits of this film’s cassette barcode. The first digit is chosen by the maker, the last gives the roll length.
+Raw fields
+@title The Big Film Database
+--- facts
+address: ?bits=1010101011111011110101110010101&lang=en
+focus: summary.
+toolbar shows: help-dot long* format-short mirror-toggle undo redo(off) clear
+bars, data track: 1010101011111011110101110010101
+result lists: 1 films
 
 === desktop / the all-zero code
 --- result
@@ -2307,7 +2513,7 @@ Back to the search
 Valid DX code
 Show examples
 HP5 PLUS
-Part 1 = 109 is assigned to Harman Technologies (ILFORD Photo).
+Part 1 = 109 is assigned to Harman Technologies.
 I3A
 ,
 HP5 PLUS
@@ -2383,7 +2589,7 @@ Raw fields
 +10	,
 +11	DX 109-9
 +12	,
-+13	Harman Technologies (ILFORD Photo).
++13	Harman Technologies.
 +14	Show barcode
 +15	BFD
 +16	,
@@ -3689,6 +3895,14 @@ strip cell: 22 px
 strip layout: long, scrolls sideways
 strip cell: 22 px
 
+=== tablet / a code, its raw fields open
+--- strip: as in "desktop / a code, its raw fields open", but
++21	Scroll sideways to see the whole strip.
+--- How it works: as in "tablet / empty"
+--- facts
+strip layout: long, scrolls sideways
+strip cell: 22 px
+
 === tablet / a code, mirrored
 --- strip: as in "desktop / a code, mirrored", but
 +21	Scroll sideways to see the whole strip.
@@ -3712,6 +3926,14 @@ strip cell: 22 px
 
 === tablet / a code that fails its check
 --- strip: as in "desktop / a code that fails its check", but
++22	Scroll sideways to see the whole strip.
+--- How it works: as in "tablet / empty"
+--- facts
+strip layout: long, scrolls sideways
+strip cell: 22 px
+
+=== tablet / a code that fails its check, the other corrections open
+--- strip: as in "desktop / a code that fails its check, the other corrections open", but
 +21	Scroll sideways to see the whole strip.
 --- How it works: as in "tablet / empty"
 --- facts
@@ -3929,6 +4151,16 @@ strip cell: 22 px
 strip layout: long, scrolls sideways
 strip cell: 22 px
 
+=== phone / a code, its raw fields open
+--- intro: as in "phone / empty"
+--- copy steps: as in "phone / empty"
+--- strip: as in "desktop / a code, its raw fields open", but
++21	Scroll sideways to see the whole strip.
+--- How it works: as in "phone / empty"
+--- facts
+strip layout: long, scrolls sideways
+strip cell: 22 px
+
 === phone / a code, mirrored
 --- intro: as in "phone / empty"
 --- copy steps: as in "phone / empty"
@@ -3963,6 +4195,16 @@ strip cell: 22 px
 --- intro: as in "phone / empty"
 --- copy steps: as in "phone / empty"
 --- strip: as in "desktop / a code that fails its check", but
++22	Scroll sideways to see the whole strip.
+--- How it works: as in "phone / empty"
+--- facts
+strip layout: long, scrolls sideways
+strip cell: 22 px
+
+=== phone / a code that fails its check, the other corrections open
+--- intro: as in "phone / empty"
+--- copy steps: as in "phone / empty"
+--- strip: as in "desktop / a code that fails its check, the other corrections open", but
 +21	Scroll sideways to see the whole strip.
 --- How it works: as in "phone / empty"
 --- facts
@@ -4202,7 +4444,7 @@ alibosworth, DX Latent Edge Code — Format Reference.
 Agon S. Buchholz, DX-Codierung asb PICT3739.JPG, Wikimedia Commons, 2004: the cassette drawn on the decoder page.
 Evan-Amos, Kodak-Max-400-35mm-Film.jpg, Wikimedia Commons, 2016: the film’s color in that drawing.
 Film data
-International Imaging Industry Association, DX Codes for 135-Size Film, February 2008: Part 1 assignments and the product list. View the document.
+International Imaging Industry Association (I3A), DX Codes for 135-Size Film, February 2008: Part 1 assignments and the product list. View the document.
 The Big Film Database (dxdatabase) © 2018 by Dxdatabase, licensed under CC BY-SA 4.0, adapted for this tool. Thanks also to Antoine Mérino’s modified edition.
 This tool
 Free software under the GNU GPL v3. Source code, tests and data scripts are on GitHub. Everything runs in the browser, and photos never leave this device.

@@ -18,9 +18,9 @@ How to use them when a source changes is described under
 
 ## `i3a-2008/` – the 2008 DX registry
 
-A transcription of the factual content of the International Imaging Industry
-Association's *DX Codes for 135-Size Film*, February 2008. How it was
-transcribed and checked, and what the list contains, is described in
+A transcription of the factual content of *DX Codes for 135-Size Film*,
+February 2008, of the International Imaging Industry Association (I3A). How it
+was transcribed and checked, and what the list contains, is described in
 [research/03](../research/03-dx-numbers-and-registry.md).
 
 | File | Columns |

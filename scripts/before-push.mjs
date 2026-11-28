@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// `npm run before-push`: the steps of DEVELOPING.md, "Before every push", that
+// `npm run before-push`: the steps of DEVELOPMENT.md, "Before every push", that
 // a command can do, one after another:
 //
 //   the unit tests, the type and style checks, the license check, the page
@@ -11,12 +11,14 @@
 //   npm run before-push -- --keep-going   # runs the rest all the same
 //   npm run before-push -- --videos       # records the demo videos in any case
 //
-// It ends with what is left to do by hand: looking at the pictures and videos
-// that changed, and at `git status`.
+// It ends with what is left to do by hand: the steps that go with a part
+// changed since the last push (the strip, the stylesheet, the photo reader,
+// the GitHub workflow), looking at the pictures and videos that changed, and
+// at `git status`.
 //
 // The steps are the project's own commands, run as `npm run` runs them: each
 // can still be run alone. A unit test keeps this list and the one in
-// DEVELOPING.md the same (tests/unit/before-push.test.mjs).
+// DEVELOPMENT.md the same (tests/unit/before-push.test.mjs).
 
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
@@ -147,14 +149,33 @@ export function withoutOtherVersion(changed) {
 }
 
 /**
+ * The steps by hand of DEVELOPMENT.md, "When a particular part changes", each
+ * with the files that stand for its part.
+ */
+const PARTS = [
+  [/^site\/js\/ui-strip\.js$/, 'The strip changed: measure the cost of moving the mouse across the cells, at pixel ratio 1 and at 2.'],
+  [/^site\/css\/style\.css$/, 'The stylesheet changed: look at the printed page, and measure that cost of the strip if one of its rules changed.'],
+  [/^site\/js\/(dx-image|ui-photo)\.js$/, 'The photo reader changed: compare what it reads from 7-bar photos with the version before the change.'],
+  [/^\.github\/workflows\//, 'The GitHub workflow changed: watch its first run.'],
+];
+
+/** The lines for the parts that `files` (those changed since the last push) belong to, each part once, in the order above. */
+export function partSteps(files) {
+  return PARTS.filter(([part]) => files.some((file) => part.test(file))).map(([, step]) => `- ${step}`);
+}
+
+/**
  * What is left to a person once the steps are through, as lines to print.
  * `changed`: the files `git status` lists, or null where git could not say;
- * `outside`: the files of the browser tests changed outside any test.
+ * `restaged`: those of them changed again after they were staged;
+ * `outside`: the files of the browser tests changed outside any test;
+ * `sincePush`: the files changed since the last push, for the steps that go
+ * with a particular part.
  */
-export function leftByHand({ changed, outside = [] }) {
-  const lines = [];
+export function leftByHand({ changed, restaged = [], outside = [], sincePush = [] }) {
+  const lines = partSteps(sincePush);
   for (const file of outside) {
-    lines.push(`- ${file} changed outside a test, so the tests that use that part were not repeated.\n    To repeat one: npm run test:repeat -- -g "words of its name"`);
+    lines.push(`- ${file} changed outside a test: tests that use that part and did not change themselves were not repeated.\n    To repeat one: npm run test:repeat -- -g "words of its name"`);
   }
   if (!changed) return [...lines, '- git status: git could not list what changed.'];
   const pictures = changed.filter((file) => /^(\.github|research\/img)\/[^/]+\.(png|svg)$/.test(file));
@@ -162,6 +183,8 @@ export function leftByHand({ changed, outside = [] }) {
   const videos = changed.filter((file) => /^\.github\/[^/]+\.(webm|mp4)$/.test(file));
   if (videos.length) lines.push(`- Watch the videos that differ from the last commit:\n    ${videos.join(', ')}`);
   for (const [file, other] of withoutOtherVersion(changed)) lines.push(`- ${file} is changed and its other version, ${other}, is not.`);
+  // The steps ran the files as they are; a commit takes them as they were staged.
+  if (restaged.length) lines.push(`- Changed again after \`git add\`, so a commit would take a version that these steps did not run. Stage again:\n    ${restaged.join(', ')}`);
   lines.push(changed.length
     ? `- git status: ${changed.length} ${changed.length === 1 ? 'file is' : 'files are'} changed or new. The snapshots, pictures and videos among them belong to the commit.`
     : '- git status: nothing differs from the last commit.');
@@ -175,26 +198,48 @@ function git(...args) {
   return run.status === 0 ? run.stdout : null;
 }
 
-/** The files `git status` lists, the files of new folders one by one; null where git cannot say. */
+/**
+ * The files `git status` lists (`changed`), the files of new folders one by
+ * one, and those of them whose staged version is not the working tree's
+ * (`restaged`): changed again, or removed, after `git add`. Null where git
+ * cannot say.
+ */
 function uncommitted() {
   const out = git('status', '--porcelain', '-z', '--untracked-files=all');
   if (out === null) return null;
   const files = [];
+  const restaged = [];
   const entries = out.split('\0').filter(Boolean);
   for (let i = 0; i < entries.length; i += 1) {
     files.push(entries[i].slice(3));
+    // Two letters: what is staged ("M", "A" …), and what changed since ("MM", "AM", "MD").
+    const [staged, since] = entries[i];
+    if (staged !== ' ' && staged !== '?' && since !== ' ') restaged.push(entries[i].slice(3));
     if (/[RC]/.test(entries[i].slice(0, 2))) i += 1; // a renamed file's old name follows it
   }
-  return files;
+  return { changed: files, restaged };
+}
+
+/** The commit that was last pushed (the last commit, where the branch is pushed nowhere); '' where git cannot say. */
+function lastPushed() {
+  return (git('merge-base', 'HEAD', '@{upstream}') || git('rev-parse', '--verify', 'HEAD') || '').trim();
+}
+
+/** Every file that differs from the commit last pushed, new ones too; none where git cannot say. */
+function changedSincePush() {
+  const base = lastPushed();
+  const tracked = base && git('diff', '--name-only', '-z', base);
+  const fresh = git('ls-files', '--others', '--exclude-standard', '-z');
+  return base && tracked !== null && fresh !== null ? `${tracked}${fresh}`.split('\0').filter(Boolean) : [];
 }
 
 /**
  * The browser tests to repeat: those new or changed since the commit that was
- * last pushed (the last commit, where the branch is pushed nowhere), with the
- * files changed outside any test. `unknown` where git cannot say.
+ * last pushed, with the files changed outside any test. `unknown` where git
+ * cannot say.
  */
 function browserTestsChanged() {
-  const base = (git('merge-base', 'HEAD', '@{upstream}') || git('rev-parse', '--verify', 'HEAD') || '').trim();
+  const base = lastPushed();
   const where = ['tests/e2e', 'playwright.config.cjs'];
   const tracked = base && git('diff', '--name-only', '-z', base, '--', ...where);
   const fresh = git('ls-files', '--others', '--exclude-standard', '-z', '--', ...where);
@@ -243,10 +288,12 @@ function main() {
     const more = step.why ? `: ${step.why}` : step.status === 'not run' ? '' : ` (${step.seconds} s)`;
     console.log(`${step.status.padEnd(10)} ${step.name}${more}`);
   }
-  console.log(`\nLeft to do by hand (DEVELOPING.md):\n${leftByHand({ changed: uncommitted(), outside: tests.outside }).join('\n')}`);
-  const open = done.filter((step) => step.status === 'failed' || step.status === 'not run');
-  if (open.length) {
-    console.log(`\nNot ready to push: ${open.map((step) => `${step.name} ${step.status === 'failed' ? 'failed' : 'was not run'}`).join('; ')}.`);
+  const status = uncommitted() || { changed: null, restaged: [] };
+  console.log(`\nLeft to do by hand (DEVELOPMENT.md):\n${leftByHand({ ...status, outside: tests.outside, sincePush: changedSincePush() }).join('\n')}`);
+  const named = (status) => done.filter((step) => step.status === status).map((step) => step.name).join('; ');
+  const [failed, notRun] = [named('failed'), named('not run')];
+  if (failed || notRun) {
+    console.log(`\nNot ready to push.${failed ? ` Failed: ${failed}.` : ''}${notRun ? ` Not run: ${notRun}.` : ''}`);
     process.exit(1);
   }
   console.log('\nEvery step passed.');

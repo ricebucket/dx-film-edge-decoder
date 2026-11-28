@@ -10,10 +10,10 @@ source consulted for the project.
 texts. Each file has a single license.
 
 - **Code, tests, scripts, styles, the favicon, the interface text in each
-  language, the diagrams, the READMEs, and these research notes in English and
-  Chinese** were made for this project and are licensed under the GNU General
-  Public License v3.0 (see `LICENSE`). The diagrams are drawn by
-  `scripts/make-figures.mjs`.
+  language, the diagrams, the READMEs, DEVELOPMENT.md, and these research notes
+  in English and Chinese** were made for this project and are licensed under
+  the GNU General Public License v3.0 (see `LICENSE`). The diagrams are drawn
+  by `scripts/make-figures.mjs`.
 - **The screenshots** (`.github/screenshot*.png`, taken by
   `scripts/screenshots.mjs`), **the demo videos** (`.github/demo*`, recorded
   by `scripts/demo-video.mjs`) and **the snapshots of what the page and the

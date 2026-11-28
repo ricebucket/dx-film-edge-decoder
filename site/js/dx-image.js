@@ -459,12 +459,17 @@
    * A 7-bar reading that may be an 11-bar code's, cut short (elevenBars), has
    * the longer code's frame number where its stop pattern would be: the
    * reason given is then the one for a code cut off.
+   *
+   * What is said instead tells where the code is, as any reading not given
+   * does, and also where its lower row is and which cells have such a bar
+   * (`stray`, as numbered on the film), so that the page can mark them.
    */
   function offered(reading) {
     if (!reading.found) return reading;
-    if (!codec.layout(reading.format).some((c) => c.fixed === 0 && reading.bits[c.cell - 1] === '1')) return reading;
-    const { format, reversed, polarity, slope, clockY, x0, unit, cells, clockScore } = reading;
-    return { found: false, reason: reading.elevenBars ? 'eleven' : 'extra-bar', format, reversed, polarity, slope, clockY, x0, unit, cells, clockScore };
+    const stray = codec.layout(reading.format).filter((c) => c.fixed === 0 && reading.bits[c.cell - 1] === '1').map((c) => c.cell);
+    if (!stray.length) return reading;
+    const { format, reversed, polarity, slope, clockY, dataY, x0, unit, cells, clockScore } = reading;
+    return { found: false, reason: reading.elevenBars ? 'eleven' : 'extra-bar', format, reversed, polarity, slope, clockY, dataY, x0, unit, cells, clockScore, stray };
   }
 
   /**

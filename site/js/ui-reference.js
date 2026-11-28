@@ -89,7 +89,7 @@
         [...bySensitizer.entries()]
           .sort((a, b) => a[0].label.localeCompare(b[0].label, 'en'))
           .map(([s, infos]) => h('tr', null,
-            h('th', { scope: 'row' }, s.name, s.aka ? h('span', { class: 'fineprint' }, ` (${s.aka})`) : null),
+            h('th', { scope: 'row' }, s.name),
             h('td', null, h('div', { class: 'num-chips' }, infos.map(numberChip))))),
         h('tr', null,
           h('th', { scope: 'row' }, t('Not assigned in 2008')),

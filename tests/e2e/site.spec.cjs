@@ -361,6 +361,8 @@ test('a status that is over stands on a violet gray of its own, not on the gray 
   await expect(page.locator('#result .pill--gone').first()).toBeVisible();
   await page.locator('#finder-q').fill('kodak gold 200');
   await expect(page.locator('.finder__item').first()).toBeVisible();
+  // The code list is built once the page is idle.
+  await expect(page.locator('#reference-ui .pill--gone').first()).toBeAttached();
   for (const colorScheme of ['light', 'dark']) {
     await page.emulateMedia({ colorScheme });
     const seen = await page.evaluate(() => {
@@ -473,6 +475,41 @@ test('a triple-click on a short line, such as a film’s name, selects it withou
   expect(await tripleClick(line)).toBe(`${await line.textContent()}\n`);
   await page.goto('/sources.html');
   expect(await tripleClick(page.getByRole('heading', { name: 'Barcode format' }))).toBe('Barcode format');
+  check();
+});
+
+test('three quick clicks on a control leave a text selected before as it was: with the line break at its end, and made from the end it was made from', async ({ page }) => {
+  const check = watchConsole(page);
+  await page.goto('/?dx=79-15/23');
+  await expect(page.locator('#result .result__lead')).toHaveText('Part 1 = 79 is assigned to Eastman Kodak Company.');
+  // A short line selected backward, from where the next block starts to the line's own start: as a drag from just under its end makes it.
+  const select = () => page.evaluate(() => {
+    const line = document.querySelector('#result .result__lead');
+    getSelection().setBaseAndExtent(line.nextElementSibling, 0, line.firstChild, 0);
+  });
+  const selection = () => page.evaluate(() => {
+    const made = getSelection();
+    const line = document.querySelector('#result .result__lead');
+    return {
+      // Chrome counts two line breaks after this line, Safari one.
+      text: made.toString().replace(/\n+$/, '\n'),
+      from: made.anchorNode === line.nextElementSibling && made.anchorOffset === 0 ? 'the next block' : 'elsewhere',
+      to: made.focusNode === line.firstChild && made.focusOffset === 0 ? 'the line’s start' : 'elsewhere',
+    };
+  });
+  const before = { text: 'Part 1 = 79 is assigned to Eastman Kodak Company.\n', from: 'the next block', to: 'the line’s start' };
+  await select();
+  expect(await selection()).toEqual(before);
+  // The theme switch has no text of its own, so neither browser selects anything when it is clicked.
+  await page.locator('#theme-toggle').click({ clickCount: 3 });
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark'); // three clicks: dark, light, dark
+  expect(await selection()).toEqual(before);
+  // A film swatch, which stays in the page when used (the theme switch draws its picture anew). Safari selects the
+  // empty line a swatch stands in, so its third click is sent here as Chrome sends it.
+  await select();
+  await page.locator('.looks__film[data-value="bw"]').evaluate((swatch) => swatch.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 3 })));
+  await expect(page.locator('#strip .strip')).toHaveAttribute('data-look', 'bw');
+  expect(await selection()).toEqual(before);
   check();
 });
 
@@ -720,6 +757,31 @@ test('choosing a language comes back to the same place, also after following a l
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await page.waitForTimeout(500);
   await expect.poll(() => page.locator('#how').evaluate((el) => el.getBoundingClientRect().top)).toBeCloseTo(before, -1);
+});
+
+test('choosing a language right after a link to a section keeps the section where the link put it', { tag: '@phone' }, async ({ page }) => {
+  const check = watchConsole(page);
+  // Two frames: in the first, the strips find out whether they scroll sideways, and a line under each then says so.
+  const settled = () => page.evaluate(() => new Promise((done) => { requestAnimationFrame(() => requestAnimationFrame(done)); }));
+  for (const id of ['codes', 'finder']) {
+    await page.goto('/');
+    await expect(page.locator('.products-table tbody tr')).toHaveCount(386); // the page has its full length
+    await page.locator(`.site-nav a[href="#${id}"]`).click();
+    const top = () => page.locator(`#${id}`).evaluate((el) => el.getBoundingClientRect().top);
+    // Where a link leaves a section's start: under the header, or at the top of a phone's screen.
+    const line = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop));
+    await expect.poll(top).toBeCloseTo(line, 0);
+    const before = await top();
+    // To Chinese, where the sections above are not as tall, and back.
+    for (const [menu, language, code] of [['Language', '简体中文', 'zh-CN'], ['语言', 'English', 'en']]) {
+      await Promise.all([page.waitForEvent('load'), page.getByLabel(menu).selectOption({ label: language })]);
+      await expect(page.locator('html')).toHaveAttribute('lang', code);
+      await expect(page.locator('.products-table tbody tr')).toHaveCount(386);
+      await settled();
+      expect(Math.abs(await top() - before), `${id}, in ${code}`).toBeLessThanOrEqual(2);
+    }
+  }
+  check();
 });
 
 test('a page brought back by Back takes the theme chosen since on another page, and keeps its language', async ({ page }) => {

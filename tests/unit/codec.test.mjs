@@ -375,7 +375,7 @@ describe('helpers', () => {
     assert.equal(dx.shortCodeInLong(dx.encode({ part1: 79, part2: 7 }, 'short')), null, 'wrong length');
   });
 
-  test('transplant keeps cells 1–18 and never invents parity', () => {
+  test('transplant keeps Part 1 and Part 2, sets the cells that are the same on every film, and never invents parity', () => {
     const long = dx.encode({ part1: 79, part2: 15, frame: 23 }, 'long');
     const short = dx.transplant(long, 'long', 'short');
     assert.equal(short.slice(0, 18), long.slice(0, 18));
@@ -385,6 +385,8 @@ describe('helpers', () => {
     assert.equal(back.slice(18), '000000' + '0' + '0' + '0' + '0101');
     // A damaged start pattern is restored, since those cells cannot be edited.
     assert.equal(dx.transplant('0' + long.slice(1), 'long', 'short').slice(0, 6), '101010');
+    // So is an unassigned cell: a bar in cell 14 does not come along.
+    assert.equal(dx.transplant(long.slice(0, 13) + '1' + long.slice(14), 'long', 'short'), short);
   });
 });
 

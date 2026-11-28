@@ -125,6 +125,7 @@
       runs: words.flatMap(runsFrom),
       fieldWords: words,
       joins: null, // made when a search first needs them (whole words outside the name)
+      nameWords,
       nameRuns: runsFrom(nameWords),
       nameJoins: joinsOf(nameWords),
     };
@@ -166,6 +167,7 @@
           startInName: (h) => start.test(h.name),
           wordElsewhere: (h) => whole.test(h.text),
           startElsewhere: (h) => start.test(h.text),
+          inName: (h) => h.name.includes(t),
         };
       }
       // A word matched as typed has marks or letters that the index's words, all a to z and digits, never have.
@@ -177,6 +179,9 @@
         startInName: (h) => h.nameRuns.some((r) => r.startsWith(c)),
         wordElsewhere: (h) => joins(h).includes(c),
         startElsewhere: (h) => h.runs.some((r) => r.startsWith(c)),
+        // Somewhere in the name: as typed, or, for a word typed without marks, by its letters and
+        // digits, as it is found ("tmax" in "T-MAX"). A mark that is typed still counts.
+        inName: (h) => h.name.includes(t) || (word.kind === 'letters' && word.key === t && (h.nameWords.some((w) => w.includes(c)) || h.nameRuns.some((r) => r.startsWith(c)))),
       };
     });
     return (h) => {
@@ -184,7 +189,7 @@
       if (tests.every((k) => k.wordOfName(h))) return MATCH.words;
       if (tests.every((k) => k.startInName(h))) return MATCH.starts;
       if (h.name.includes(text)) return MATCH.inName;
-      if (tests.every((k) => h.name.includes(k.t))) return MATCH.pieces;
+      if (tests.every((k) => k.inName(h))) return MATCH.pieces;
       if (tests.every((k) => k.wordElsewhere(h))) return MATCH.elsewhere;
       if (tests.every((k) => k.startElsewhere(h))) return MATCH.elsewhereStarts;
       return MATCH.elsewhereInside;
@@ -423,7 +428,7 @@
       if (names) return names;
       names = [
         // A registry film's maker by its short name and by the full one its row shows ("Eastman Kodak Company").
-        ...[...products, ...augmented].map((p) => indexRow(p, [p.name, p.sensitizer && p.sensitizer.label, p.sensitizer && p.sensitizer.name, p.sensitizer && p.sensitizer.aka])),
+        ...[...products, ...augmented].map((p) => indexRow(p, [p.name, p.sensitizer && p.sensitizer.label, p.sensitizer && p.sensitizer.name])),
         // Its words and years: not its numbers, which have lookups of their own, nor its certainty or availability.
         ...community.map((c) => indexRow(c, [c.name, c.tags, c.original, c.manufacturer, c.distributor, c.country, c.from, c.to])),
       ];

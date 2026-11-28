@@ -190,6 +190,32 @@ test('a scratched stop bar does not stick to the strip', async ({ page }, testIn
   await expect(page.locator('#result-title')).toBeFocused();
 });
 
+test('a reading that fails the parity check promises the corrections that the strip then lists, also with a stop bar scratched off', async ({ page }, testInfo) => {
+  const module = 8;
+  const syn = image.synthesize({ part1: 79, part2: 15, frame: 23, module });
+  // Erase the data-track bars of cell 10 (Part 1, weight 8) and of cell 31 (the last cell of the stop pattern).
+  const codeLeft = (syn.width - 31 * module) / 2;
+  const dataTop = syn.height * 0.42 + 2.525 * module;
+  for (let y = Math.ceil(dataTop); y < syn.height; y++) {
+    for (let x = 0; x < syn.width; x++) {
+      const cell = Math.floor((x - codeLeft) / module) + 1;
+      if (cell === 10 || cell === 31) syn.ink[y * syn.width + x] = 0;
+    }
+  }
+  const file = testInfo.outputPath('two-scratches.png');
+  await writeFile(file, encodePng(image.compose(syn, {}), syn.width, syn.height));
+  await page.locator('#photo-file').setInputFiles(file);
+  await expect(page.locator('.photo__found')).toContainText('DX 71-15, frame 23');
+  // As read, no one bar makes the code valid (the stop bar is missing too). On the strip, which
+  // puts the stop bar back, one does: the corrections are promised for the code as the strip has it.
+  await expect(page.locator('.photo__notes')).toContainText('does not pass all checks. Use it, then look at the suggested corrections.');
+  await expect(page.locator('.photo__notes')).not.toContainText('compare the result with the actual film');
+  await page.getByRole('button', { name: 'Use this code' }).click();
+  await expect(page.locator('#result .status')).toHaveText('The parity check fails');
+  // The correction of cell 10 gives the film back.
+  await expect(page.locator('#result .fixes').getByRole('button', { name: /Add the bar in cell 10.*79-15, frame 23: KODAK Professional BW400CN Film/ })).toBeVisible();
+});
+
 test('a bar where every film has a gap is no code to the reader: it says that a valid code could not be read, and offers none', async ({ page }, testInfo) => {
   const module = 8;
   const syn = image.synthesize({ part1: 39, part2: 1, frame: 1, module, clockHeight: 3.15, dataHeight: 2.5 });
@@ -209,6 +235,50 @@ test('a bar where every film has a gap is no code to the reader: it says that a 
   await expect(page.getByRole('button', { name: 'Use this code' })).toHaveCount(0);
   // The strip is as it was: empty.
   await expect(page.locator('#result')).toContainText('Waiting for bars');
+});
+
+test('a code that is not given for such a bar is marked on the photo: a frame around it, and the cell that has the bar', async ({ page }, testInfo) => {
+  const M = 6;
+  // Frames 14, 14A and 15 side by side, with a speck in cell 14 of the middle copy: seen from the front, then from the back.
+  for (const mirrored of [false, true]) {
+    const syn = image.synthesize({ part1: 96, part2: 12, frame: 14, half: true, module: M, width: 960, height: 110, mirrored });
+    const codeLeft = (syn.width - 31 * M) / 2;
+    // How many cells from the code's left end cell 14 is: seen from the back, the cells run from the right.
+    const place = mirrored ? 31 - 14 : 14 - 1;
+    const dataTop = syn.height * 0.42 + 2.525 * M;
+    for (let y = Math.ceil(dataTop); y < dataTop + 2.525 * M; y++) {
+      for (let x = Math.ceil(codeLeft + place * M); x < codeLeft + (place + 1) * M; x++) syn.ink[y * syn.width + x] = 1;
+    }
+    const file = testInfo.outputPath(`speck-${mirrored ? 'back' : 'front'}.png`);
+    await writeFile(file, encodePng(image.compose(syn, { noise: 12, seed: 1 }), syn.width, syn.height));
+    await page.locator('#photo-file').setInputFiles(file);
+    await expect(page.locator('#photo .photo__source')).toContainText('960 × 110');
+    await expect(page.locator('.photo__result .form-message.is-error')).toHaveText('A valid code could not be read: a bar is where none belongs.');
+    // Where the mark's lines cross the middle of the lower row, in the photo's pixels: its red has more blue than green, unlike the film's orange.
+    const red = await page.locator('.photo__canvas').evaluate((canvas, [y, width]) => {
+      const k = canvas.width / width;
+      const row = canvas.getContext('2d').getImageData(0, Math.round(y * k), canvas.width, 1).data;
+      const xs = [];
+      for (let x = 0; x < canvas.width; x++) {
+        const [r, g, b] = [row[x * 4], row[x * 4 + 1], row[x * 4 + 2]];
+        if (r > 170 && b > g && r - g > 70) xs.push(x / k);
+      }
+      return xs;
+    }, [dataTop + 1.26 * M, syn.width]);
+    const where = `${mirrored ? 'from the back' : 'from the front'}: red at ${red.map(Math.round)}`;
+    expect(red.length, where).toBeGreaterThan(2);
+    // The frame's two ends stand at the ends of this copy, not of those beside it …
+    const [left, right] = [red[0], red[red.length - 1]];
+    expect(Math.abs(left - codeLeft), where).toBeLessThan(M);
+    expect(Math.abs(right - (codeLeft + 31 * M)), where).toBeLessThan(M);
+    // … and between them the only other lines are the sides of cell 14 (on a small screen, one blot over
+    // it), within a line's width of the cell and centered on it: a cell is 6 px wide here.
+    const inside = red.filter((x) => x > left + M && x < right - M);
+    expect(inside.length, where).toBeGreaterThan(0);
+    const cell = [codeLeft + place * M, codeLeft + (place + 1) * M];
+    expect(inside.filter((x) => x < cell[0] - M || x > cell[1] + M), where).toEqual([]);
+    expect(Math.abs((inside[0] + inside[inside.length - 1]) / 2 - (cell[0] + cell[1]) / 2), where).toBeLessThanOrEqual(2);
+  }
 });
 
 test('a canceled drag leaves the reader usable', async ({ page }) => {

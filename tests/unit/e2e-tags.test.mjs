@@ -186,7 +186,8 @@ test('blank() tells a regular expression from a division by the code before it',
   for (const src of ['f(a; isMobile;', 'a); isMobile;']) assert.throws(() => blank(src), /unbalanced parentheses/, src);
 });
 
-test('the browsers GitHub keeps between runs are kept by the Ubuntu release of the runner too: WebKit is built for one release', () => {
+/** GitHub's browser job: its text, where its step that keeps the browsers between runs starts, and that step's key. */
+function keptBrowsers() {
   const root = fileURLToPath(new URL('../../', import.meta.url));
   const workflow = readFileSync(join(root, '.github/workflows/tests.yml'), 'utf8');
   const browser = /^ {2}browser:\n((?: {4}.*\n|\s*\n)*)/m.exec(workflow);
@@ -195,12 +196,29 @@ test('the browsers GitHub keeps between runs are kept by the Ubuntu release of t
   assert.ok(kept, 'the step that keeps the browsers');
   const key = /^ +key: (.*)$/m.exec(kept[1]);
   assert.ok(key, 'its key');
-  // The release is read on the runner, in a step before that one …
-  const read = /^ {6}- id: (\w+)\n {8}run: \. \/etc\/os-release && echo "(\w+)=\$VERSION_ID" >> "\$GITHUB_OUTPUT"\n/m.exec(browser[1]);
-  assert.ok(read && read.index < kept.index, 'a step that reads the release, before it');
-  // … and the key names it, beside Playwright's version.
-  assert.ok(key[1].includes(`\${{ steps.${read[1]}.outputs.${read[2]} }}`), key[1]);
-  assert.ok(key[1].includes('${{ env.PLAYWRIGHT }}'), key[1]);
+  return { job: browser[1], at: kept.index, key: key[1] };
+}
+
+test('the browsers GitHub keeps between runs are kept by the Ubuntu release of the runner too: WebKit is built for one release', () => {
+  const { job, at, key } = keptBrowsers();
+  // The release is read on the runner, in a step before that one, and the key names it.
+  const read = /^ {6}- id: (\w+)\n {8}run: \. \/etc\/os-release && echo "(\w+)=\$VERSION_ID" >> "\$GITHUB_OUTPUT"\n/m.exec(job);
+  assert.ok(read && read.index < at, 'a step that reads the release, before it');
+  assert.ok(key.includes(`\${{ steps.${read[1]}.outputs.${read[2]} }}`), key);
+});
+
+test('GitHub installs the newest Playwright, and keeps its browsers between runs by the version installed', () => {
+  const { job, at, key } = keptBrowsers();
+  // No version is named for Playwright: a developer's machine has the newest too (DEVELOPMENT.md).
+  const install = /^ {6}- run: npm install -g (.*)\n/m.exec(job);
+  assert.ok(install, 'the step that installs it');
+  assert.ok(install[1].split(' ').includes('@playwright/test'), install[1]);
+  // The version is read from what was installed, in a step between the two, and the key names it: a new version
+  // downloads its own browsers, and they are kept under its own name.
+  const read = /^ {6}- id: (\w+)\n {8}run: echo "(\w+)=\$\(playwright --version \| cut -d' ' -f2\)" >> "\$GITHUB_OUTPUT"\n/m.exec(job);
+  assert.ok(read && install.index < read.index && read.index < at, 'a step that reads the version, after the install and before the browsers are looked up');
+  assert.ok(key.includes(`\${{ steps.${read[1]}.outputs.${read[2]} }}`), key);
+  assert.doesNotMatch(key, /\d+\.\d+/, 'no version written into the key');
 });
 
 // The devices of the config that GitHub does not run, by choice: the Android

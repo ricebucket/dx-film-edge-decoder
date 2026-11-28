@@ -431,8 +431,6 @@
       "暗盒编号 {numbers}",
     "{n} other corrections give valid but unlisted codes":
       "另有 {n} 个修正能得到有效但未列出的编码",
-    "{n} problems to check":
-      "有 {n} 个问题需要检查",
     "Show examples":
       "显示示例",
     "Hide examples":
@@ -689,9 +687,9 @@
       "编码无法说明的信息",
     "The DX number names a product. The product name usually includes the speed, but not always. Many films are also sold under several names, and the edge code is exposed by the factory that made the film, so one code can belong to a whole family of rebranded films.":
       "DX码代表一种产品。产品名称通常带有感光度，但并非总是如此。很多胶片还以多个名称销售，而潜影条码由生产胶片的工厂曝光，所以一个条码可能对应一整组贴牌胶片。",
-    "DX code list":
-      "DX码列表",
-    "The Part 1 numbers and products registered with the International Imaging Industry Association, as published in <cite>DX Codes for 135-Size Film</cite> (February 2008). Select a Part 1 number to filter the list.":
+    "I3A DX code list":
+      "I3A 登记的DX码列表",
+    "The Part 1 numbers and products registered with the International Imaging Industry Association (I3A), as published in <cite>DX Codes for 135-Size Film</cite> (February 2008). Select a Part 1 number to filter the list.":
       "在国际影像行业协会（I3A）登记的第 1 部分编号和产品，发表于 <cite>DX Codes for 135-Size Film</cite>（2008 年 2 月）。选择一个第 1 部分编号即可筛选列表。",
 
     // the footer

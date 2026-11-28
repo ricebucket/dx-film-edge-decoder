@@ -17,23 +17,21 @@ know what a strip of film is.
 Everything runs in the browser. Photos opened in it are not uploaded to any
 server. It also works when `site/index.html` is opened straight from disk.
 
-[Watch the demo video](.github/demo.webm) (about 40 seconds)
+[Watch the demo video](.github/demo.webm)
 
 ## What it does
 
 - **An interactive copy of the film edge**, drawn like real film, that decodes
   live: the film and its manufacturer, the DX number, the frame number
   as printed (`23`, `23A`, `X`, `00` …) and the matching cassette number.
-- **Checks with explanations**, and when a bar was misread, the one-bar
-  corrections that give a valid code, known films first.
 - **Older film**: the original 23-cell code from before the 1990 frame-number
   extension is supported alongside the current 31-cell one.
 - **Read a photo or scan**: the decoder finds the barcode itself, even on
   mirrored or upside-down film and on slides, and shows which cells it read.
   The photo then stays in view, its barcode lined up over the strip's cells.
 - **Find a film's code** by name or maker, **look up a cassette number**,
-  and browse the **2008 DX code list**. A code shown from any of them says
-  above the strip where it came from, with a way back.
+  and browse the **DX code list of the 2008 I3A registry**. A code shown from
+  any of them says above the strip where it came from, with a way back.
 - Undo and redo, shareable links such as `?dx=79-15/23`, light and dark themes,
   English or Simplified Chinese (the browser's language at first; changed
   from the language menu at the top, or by a link with `?lang=en` or
@@ -59,7 +57,7 @@ server. It also works when `site/index.html` is opened straight from disk.
    On slide film the bars are clear marks on a black edge; pick the black piece
    of film under the strip to draw them that way.
 5. **Read the result.** The number printed just before the barcode on the film
-   should match the decoded frame label. If the code fails its checks, look
+   should match the decoded frame label. If the code fails its check, look
    again at faint bars, compare with the next code along the film, or pick a
    suggested correction.
 
@@ -82,8 +80,8 @@ from [the cell layout](research/01-edge-code-format.md) and
 
 ## Where the film names come from
 
-- **The 2008 DX registry** of the International Imaging Industry Association,
-  the most recent official list that is freely available
+- **The 2008 DX registry** of the International Imaging Industry Association
+  (I3A), the most recent official list that is freely available
   ([research/03](research/03-dx-numbers-and-registry.md)).
 - **[The Big Film Database](https://github.com/dxdatabase/Open-source-film-database)**,
   a community database that also covers films introduced since 2008 and
@@ -102,7 +100,7 @@ The web page is plain HTML, CSS and JavaScript with no dependencies and no
 build step: open `site/index.html`, or run `npm start` and visit
 <http://localhost:8080>. The scripts and tests need
 [Node.js](https://nodejs.org/) 22 or later.
-[DEVELOPING.md](DEVELOPING.md) lists the steps for a change, before a push
+[DEVELOPMENT.md](DEVELOPMENT.md) lists the steps for a change, before a push
 and after it.
 
 ```
@@ -128,7 +126,7 @@ tests/mutants.mjs     the code with one thing broken, and the test that must the
 tsconfig.json,
 globals.d.ts          settings for `npm run check:types`
 LICENSES/, REUSE.toml license texts, and which files each one covers
-DEVELOPING.md         the steps for a change, before a push and after it
+DEVELOPMENT.md        the steps for a change, before a push and after it
 ```
 
 ### Tests
@@ -192,12 +190,12 @@ too, and does not run on GitHub.
 `npm run test:mutants` checks the tests themselves. `tests/mutants.mjs` lists
 mutants: the code with one thing broken, such as a fix taken out again, each
 beside the test that must then fail. The command tries them in copies of the
-project, in a few minutes, and reports a mutant whose test still passes: that
-test no longer guards what it was written for. Words after `--` choose mutants
-by name (`npm run test:mutants -- mirror`). A fix comes with its test, and the
-test with its mutant; `npm test` fails when the code has moved on and a
-mutant's text is no longer in its file. A new or changed browser test is also
-run 20 times in a row before it is trusted, with
+project and reports a mutant whose test still passes: that test no longer
+guards what it was written for. Words after `--` choose mutants by name
+(`npm run test:mutants -- mirror`). A fix comes with its test, and the test
+with its mutant; `npm test` fails when the code has moved on and a mutant's
+text is no longer in its file. A new or changed browser test is also run 20
+times in a row before it is trusted, with
 `npm run test:repeat -- -g "words of its name"`. Neither runs on GitHub.
 
 `npm run check:types` and `npm run check:styles` read the code without running
@@ -293,13 +291,11 @@ To make them all again after a visible change, in every language, run:
 npm run media
 ```
 
-It runs the commands below in turn, in a few seconds, or about a minute with
-the videos. It records the videos only when the screenshots changed, since each
-recording comes out a little different and adds about 27 MB to the repository's
-history. To record them anyway, for a change that only the videos show (the
-photo reader, for example), run `npm run media -- --force`. It needs Playwright
-(see *Tests*). The screenshots and videos use the fonts installed on the
-machine, so the Chinese ones need a Chinese font (on Ubuntu, the
+It runs the commands below in turn. It records the videos only when the
+screenshots changed. To record them anyway, for a change that only the videos
+show (the photo reader, for example), run `npm run media -- --force`. It needs
+Playwright (see *Tests*). The screenshots and videos use the fonts installed on
+the machine, so the Chinese ones need a Chinese font (on Ubuntu, the
 `fonts-noto-cjk` package). Look at the results before committing them.
 
 - The diagrams in `research/img/*.svg` are drawn from the decoder's own code
@@ -308,11 +304,10 @@ machine, so the Chinese ones need a Chinese font (on Ubuntu, the
 - The screenshots (`.github/screenshot*.png`) are taken by
   `npm run screenshots`.
 - The demo video (`.github/demo*.webm`, 1120 × 840) and a vertical version
-  (`.github/demo-vertical*.mp4`, 1120 × 1680) are recorded by `npm run demo`:
-  about half a minute each, in each language. It uses the page as a visitor
-  would, copying a black-and-white film's code with one bar missed, taking the
-  correction, then switching to the dark theme and reading the sample photo of
-  a color negative.
+  (`.github/demo-vertical*.mp4`, 1120 × 1680) are recorded by `npm run demo`,
+  in each language. It uses the page as a visitor would, copying a
+  black-and-white film's code with one bar missed, taking the correction, then
+  switching to the dark theme and reading the sample photo of a color negative.
 
 ## License and sources
 

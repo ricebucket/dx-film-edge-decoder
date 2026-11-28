@@ -565,8 +565,9 @@
       return;
     }
     // The button that showed the code, while its list still shows it: Find a
-    // film may have searched again since, or the cassette helper folded it
-    // (where some browsers keep its box, but take no focus there).
+    // film may have searched again since, the code list's menus may have
+    // hidden its row, or the cassette helper folded it (where some browsers
+    // keep its box, but take no focus there).
     const used = state.origin && state.origin.button;
     if (used && used.isConnected && (used.checkVisibility ? used.checkVisibility() : used.getClientRects().length > 0)) {
       used.focus({ preventScroll: true });
@@ -697,7 +698,9 @@
     });
 
     update({ develop: Boolean(fromUrl && fromUrl.loaded) });
-    if (place) goToPlace(place);
+    // Once the strips have found out whether they scroll sideways (ui-strip.js asks in the next frame, and a line
+    // under each then shows): their frame callbacks were asked for first, so they run before this one.
+    if (place) requestAnimationFrame(() => goToPlace(place));
   }
 
   // Choosing a language reloads the page in it. Where the reader was, the
@@ -706,7 +709,9 @@
   const PLACE_KEY = 'dx-place';
 
   function savePlace() {
-    const at = [...document.querySelectorAll('main > section[id]')].filter((s) => s.getBoundingClientRect().top <= 0).pop();
+    // The section the reader is in: the last that starts at or above the line a link to a section scrolls its start to (under the header).
+    const line = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+    const at = [...document.querySelectorAll('main > section[id]')].filter((s) => s.getBoundingClientRect().top <= line + 1).pop();
     if (!at) return;
     try {
       sessionStorage.setItem(PLACE_KEY, JSON.stringify({ id: at.id, offset: -at.getBoundingClientRect().top }));

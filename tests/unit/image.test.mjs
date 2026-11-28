@@ -310,8 +310,11 @@ describe('cells that are the same on every film: the start and stop patterns, an
         const where = `${format}, cell ${c.cell} (${c.field})`;
         assert.equal(r.found, false, where);
         assert.equal(r.reason, 'extra-bar', where);
-        // No reading to use; what any reading not given tells, to outline where the reader looked.
-        assert.deepEqual(Object.keys(r).sort(), ['cells', 'clockScore', 'clockY', 'format', 'found', 'polarity', 'reason', 'reversed', 'slope', 'unit', 'x0'], where);
+        // No reading to use; what any reading not given tells, and where the lower row is and which cells
+        // have such a bar, for the page to mark the code on the photo.
+        assert.deepEqual(Object.keys(r).sort(), ['cells', 'clockScore', 'clockY', 'dataY', 'format', 'found', 'polarity', 'reason', 'reversed', 'slope', 'stray', 'unit', 'x0'], where);
+        assert.deepEqual(r.stray, [c.cell], where);
+        assert.ok(Math.abs(r.dataY - r.clockY) > M, where);
         assert.equal(r.format, format, where);
         specks++;
       }

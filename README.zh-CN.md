@@ -10,15 +10,14 @@
 
 一切都在浏览器中运行。在页面中打开的照片不会上传到任何服务器。直接从磁盘打开 `site/index.html` 时也能使用。
 
-[观看演示视频](.github/demo.zh-CN.webm)（约 40 秒）
+[观看演示视频](.github/demo.zh-CN.webm)
 
 ## 功能
 
 - **可交互的片边副本**，画得和真实胶片一样，边填写边解码：胶片及其制造厂、DX码、片边上印的画幅号（`23`、`23A`、`X`、`00`……）以及对应的暗盒编号。
-- **带说明的检查**；如果有条读错了，还会给出只改一位就能得到有效编码的修正，已知胶片列在前面。
 - **较旧的胶片**：除了现行的 31 位条码，也支持 1990 年画幅号扩展之前的原始 23 位条码。
 - **读取照片或扫描件**：解码器会自己找到条码，即使胶片是镜像的、上下颠倒的或者是反转片也能找到，并显示它读取了哪些单元。之后照片会留在视野中，照片上的条码与片条的各单元逐一对齐。
-- 按名称或制造厂**查找胶片的编码**，**查询暗盒编号**，以及浏览 **2008 年DX码列表**。从这些地方显示的编码，会在片条上方注明来源，并提供返回的入口。
+- 按名称或制造厂**查找胶片的编码**，**查询暗盒编号**，以及浏览 **2008 年 I3A 登记表的DX码列表**。从这些地方显示的编码，会在片条上方注明来源，并提供返回的入口。
 - 撤销和重做，`?dx=79-15/23` 这样的可分享链接，浅色和深色主题，英文或简体中文（起初跟随浏览器的语言；可在顶部的语言菜单中更改，或在链接中用 `?lang=en` 或 `?lang=zh-CN` 指定），以及键盘和屏幕阅读器支持。
 
 ## 使用方法
@@ -48,7 +47,7 @@
 
 ## 运行与开发
 
-网页是纯 HTML、CSS 和 JavaScript，没有依赖，也没有构建步骤：打开 `site/index.html`，或者运行 `npm start` 后访问 <http://localhost:8080>。脚本和测试需要 [Node.js](https://nodejs.org/) 22 或更高版本。[DEVELOPING.zh-CN.md](DEVELOPING.zh-CN.md) 列出了每一次修改、推送之前和推送之后的步骤。
+网页是纯 HTML、CSS 和 JavaScript，没有依赖，也没有构建步骤：打开 `site/index.html`，或者运行 `npm start` 后访问 <http://localhost:8080>。脚本和测试需要 [Node.js](https://nodejs.org/) 22 或更高版本。[DEVELOPMENT.zh-CN.md](DEVELOPMENT.zh-CN.md) 列出了每一次修改、推送之前和推送之后的步骤。
 
 ```
 site/                 网页（部署时写入提交编号）
@@ -73,7 +72,7 @@ tests/mutants.mjs     故意改坏一处的代码，以及此时必须失败的�
 tsconfig.json,
 globals.d.ts          `npm run check:types` 的设置
 LICENSES/, REUSE.toml 许可证全文，以及每种许可证适用于哪些文件
-DEVELOPING.zh-CN.md   每一次修改、推送之前和推送之后的步骤
+DEVELOPMENT.zh-CN.md  每一次修改、推送之前和推送之后的步骤
 ```
 
 ### 测试
@@ -107,7 +106,7 @@ cd ~ && npm install @playwright/test @axe-core/playwright && npx playwright inst
 
 `npm run check:regressions` 用来发现并非有意的改动。它在每种语言和三种屏幕尺寸下打开页面的各个主要状态，并把页面显示的内容与 `tests/regressions/` 中的快照比较。那里还有一份记录查询结果的快照，由 `npm test` 检查。改动是有意的时候，`npm run check:regressions -- --update` 会重新写出快照，`git diff tests/regressions` 则显示有哪些变化。如果一项改动不应该移动任何东西，`npm run check:regressions -- --against` 会把页面与上一次提交比较，精确到每个元素的位置和大小。它同样需要 Playwright，不在 GitHub 上运行。
 
-`npm run test:mutants` 检验的是测试本身。`tests/mutants.mjs` 列出一批变异体：每一个都是故意改坏一处的代码（例如把某项修复重新去掉），旁边写明此时必须失败的测试。这条命令在项目的副本中逐个尝试它们，需要几分钟；如果某个变异体的测试仍然通过，它会报告出来：这项测试已经不再守护它原本要守护的东西。`--` 之后的词按名称挑选变异体（`npm run test:mutants -- mirror`）。每项修复都带有测试，每项测试都带有变异体；代码改动后，如果某个变异体的文字已不在它的文件中，`npm test` 会失败。新增或修改过的浏览器测试，在可以信任之前还要连续运行 20 次：`npm run test:repeat -- -g "测试名称中的词"`。这两条命令都不在 GitHub 上运行。
+`npm run test:mutants` 检验的是测试本身。`tests/mutants.mjs` 列出一批变异体：每一个都是故意改坏一处的代码（例如把某项修复重新去掉），旁边写明此时必须失败的测试。这条命令在项目的副本中逐个尝试它们；如果某个变异体的测试仍然通过，它会报告出来：这项测试已经不再守护它原本要守护的东西。`--` 之后的词按名称挑选变异体（`npm run test:mutants -- mirror`）。每项修复都带有测试，每项测试都带有变异体；代码改动后，如果某个变异体的文字已不在它的文件中，`npm test` 会失败。新增或修改过的浏览器测试，在可以信任之前还要连续运行 20 次：`npm run test:repeat -- -g "测试名称中的词"`。这两条命令都不在 GitHub 上运行。
 
 `npm run check:types` 和 `npm run check:styles` 不运行代码，只读代码，用于在评审之前先检查一遍。前者用 [TypeScript](https://www.typescriptlang.org/) 编译器直接检查现有的 JavaScript（不构建任何东西），报告从未使用或永远执行不到的代码、未定义的名称，以及参数比函数所接受的更多的调用。TypeScript 同样不是本项目的依赖：请在本文件夹之外安装一次，`cd ~ && npm install typescript @types/node`（也可以全局安装，或者把 `TYPESCRIPT_DIR` 设为包含它的那个 `node_modules` 文件夹）。后者不需要安装任何东西：它报告样式表中针对没有任何页面或脚本提到的类名的规则，以及页面和脚本设置了却没有任何地方用到的类名。这两条命令都不在 GitHub 上运行。
 
@@ -141,11 +140,11 @@ cd ~ && npm install @playwright/test @axe-core/playwright && npx playwright inst
 npm run media
 ```
 
-它依次运行下面的命令，只需几秒钟；录制视频时大约需要一分钟。只有截图有变化时，它才重新录制视频，因为每次录制的结果都略有不同，而且会让仓库的历史增加约 27 MB。如果改动只在视频中看得到（例如照片读取），要强制重新录制，运行 `npm run media -- --force`。它需要 Playwright（见*测试*）。截图和视频使用本机安装的字体，所以中文截图和视频需要中文字体（在 Ubuntu 上是 `fonts-noto-cjk` 软件包）。提交前请检查生成的结果。
+它依次运行下面的命令。只有截图有变化时，它才重新录制视频。如果改动只在视频中看得到（例如照片读取），要强制重新录制，运行 `npm run media -- --force`。它需要 Playwright（见*测试*）。截图和视频使用本机安装的字体，所以中文截图和视频需要中文字体（在 Ubuntu 上是 `fonts-noto-cjk` 软件包）。提交前请检查生成的结果。
 
 - `research/img/*.svg` 中的图示由 `npm run figures` 根据解码器自身的代码绘制，每种语言各一份。如果图示过时，`npm test` 会失败。
 - 截图（`.github/screenshot*.png`）由 `npm run screenshots` 生成。
-- 演示视频（`.github/demo*.webm`，1120 × 840）和竖版视频（`.github/demo-vertical*.mp4`，1120 × 1680）由 `npm run demo` 录制：每种语言各一段，每段约半分钟。它像访问者那样使用页面：填写一种黑白片的编码时漏填一根条，采用给出的修正，然后切换到深色主题，读取彩色负片的示例照片。
+- 演示视频（`.github/demo*.webm`，1120 × 840）和竖版视频（`.github/demo-vertical*.mp4`，1120 × 1680）由 `npm run demo` 录制，每种语言各一段。它像访问者那样使用页面：填写一种黑白片的编码时漏填一根条，采用给出的修正，然后切换到深色主题，读取彩色负片的示例照片。
 
 ## 许可证与来源
 

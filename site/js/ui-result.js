@@ -1,6 +1,7 @@
 /*
  * Result panel: what the bars on the strip mean, in plain language, with the
- * raw fields underneath. Re-rendered from scratch on every change.
+ * raw fields underneath. Every change draws it again, but for the parts an
+ * edit leaves as they are (renderResult).
  */
 (function (root) {
   'use strict';
@@ -103,8 +104,7 @@
   }
 
   function sensitizerName(s) {
-    if (!s) return '';
-    return s.aka ? `${s.name} (${s.aka})` : s.name;
+    return s ? s.name : '';
   }
 
   // Antoine Mérino's edition of The Big Film Database looks up a DX number on
@@ -570,11 +570,6 @@
   }
 
   /**
-   * ctx: { decoded, empty (nothing entered yet), lookup, pickedAt(part1, part2) (the record IDs of the films picked to show
-   *        the code that have this DX number, listed first),
-   *        examples, onLoadExample(ex), onApplyCells(bits), onUseShort(bits) }
-   */
-  /**
    * The parts of the result in a container that an edit can leave as they
    * are, where they are: its grid and the grid's columns, and the lines under
    * the heading, which are kept while the DX number is the same (the list of
@@ -585,6 +580,11 @@
    */
   const drawn = new WeakMap();
 
+  /**
+   * ctx: { decoded, empty (nothing entered yet), lookup, pickedAt(part1, part2) (the record IDs of the films picked to show
+   *        the code that have this DX number, listed first),
+   *        examples, onLoadExample(ex), onApplyCells(bits), onUseShort(bits) }
+   */
   function renderResult(container, ctx) {
     const d = ctx.decoded;
     if (ctx.empty) {
@@ -602,12 +602,13 @@
     const info = ctx.lookup.byDx(d.part1, d.part2);
     const status = d.valid
       ? h('div', { class: 'status status--ok' }, icon('check'), h('span', null, d.format === 'short' ? t('Valid DX code (23-cell layout)') : t('Valid DX code')))
-      : h('div', { class: 'status status--error' }, icon('cross'), h('span', null, i18n.plural(d.issues.length, 'One problem to check', '{n} problems to check')));
+      // The one problem a code on the strip can have (explainIssue): the status names it, and the box below it says what to do.
+      : h('div', { class: 'status status--error' }, icon('cross'), h('span', null, explainIssue(d.issues[0]).title));
 
     const problems = d.issues.length
       ? h('div', { class: 'problems' }, d.issues.map((issue) => {
-        const { title, text } = explainIssue(issue);
-        return h('div', { class: 'problem' }, h('p', { class: 'problem__title' }, title), h('p', null, text));
+        const { text } = explainIssue(issue);
+        return text ? h('div', { class: 'problem' }, h('p', null, text)) : null;
       }), suggestions(d, ctx))
       : null;
 

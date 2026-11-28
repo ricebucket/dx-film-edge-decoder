@@ -100,6 +100,7 @@ describe('stage 2: the words against a row (matcher)', () => {
     assert.deepEqual(made.words, ['t', 'max', '400', 'eastman', 'kodak']);
     // Words written together from each word on, within the field: never "400eastman".
     assert.deepEqual(made.runs, ['tmax400', 'max400', '400', 'eastmankodak', 'kodak']);
+    assert.deepEqual(made.nameWords, ['t', 'max', '400']);
     assert.deepEqual(made.nameRuns, ['tmax400', 'max400', '400']);
     assert.deepEqual(made.nameJoins, ['t', 'tmax', 'tmax400', 'max', 'max400', '400']);
   });

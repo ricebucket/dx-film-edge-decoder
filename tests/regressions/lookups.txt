@@ -963,18 +963,18 @@ search	IMATION CHROME 640T	2	a970d8ea
 search	IMATION COLOR HP100	8	53ff3d49
 search	IMATION COLOR HP200	6	463f18aa
 search	IMATION COLOR HP400	4	3ab2f000
-search	Ilford 400 DELTA	6	0a087188
-search	Ilford A 125	8	095961ba
-search	Ilford A 400	37	627d0f8a
-search	Ilford BLACK 400	5	26938fca
+search	Ilford 400 DELTA	4	f5e979a3
+search	Ilford A 125	6	9251768d
+search	Ilford A 400	28	a6fefe63
+search	Ilford BLACK 400	4	716916b2
 search	Ilford Colors 100	1	9f690640
-search	Ilford DELTA 100	5	b5cf1fff
+search	Ilford DELTA 100	3	670b3a95
 search	Ilford DELTA 100 Professional	2	c59a6c9f
 search	Ilford DELTA 3200 Professional	3	fcf8bf47
 search	Ilford DELTA 3200 Professional (Press or ProPack)	1	f55b73f9
-search	Ilford Delta 400 Pro	3	457519dd
-search	Ilford FP4	16	a87d6b23
-search	Ilford FP4 / O PAN	2	91b65194
+search	Ilford Delta 400 Pro	2	16e8ff33
+search	Ilford FP4	14	717d1b54
+search	Ilford FP4 / O PAN	1	d9aca151
 search	Ilford FP4 Negative Cine Film	1	95c9567f
 search	Ilford FP4 PLUS (Black&white box)	1	dc0518fa
 search	Ilford FP4 PLUS (Press or Propack)	1	4ade8a41
@@ -983,9 +983,9 @@ search	Ilford FP4 PLUS (white box) FP4+	2	2c612a6e
 search	Ilford FP4 PLUS Surveillance version	1	d3af83cc
 search	Ilford FP4 PLUS limited-edition retro packaging for 145th birthday	1	3e5202a4
 search	Ilford FP4 PLUS motion picture version	1	7cffaab8
-search	Ilford H125	3	6f468272
-search	Ilford H400	2	e5fdde20
-search	Ilford HP5	14	f0000f65
+search	Ilford H125	2	8867a4f3
+search	Ilford H400	1	d2e848ac
+search	Ilford HP5	12	422714ba
 search	Ilford HP5 Autowinder 72 Exp.	1	f1dce815
 search	Ilford HP5 Improved	1	9a01bd8c
 search	Ilford HP5 PLUS 400 HP5+ (Black&white box)	1	dd0930cc
@@ -997,20 +997,20 @@ search	Ilford HP5 PLUS 400 motion picture version HP5+	1	cd4fac31
 search	Ilford Ilfocolor 100 plus	2	c7dbe199
 search	Ilford Ilfocolor 400 plus	1	02795ff4
 search	Ilford Ilfocolor Super HR100	1	c3068594
-search	Ilford OPTHALMIC	2	a5d45c06
+search	Ilford OPTHALMIC	1	5c50da60
 search	Ilford Ortho Plus Copy Film – ISO 80 (120 & 135)	1	e027462b
-search	Ilford PAN 100	7	f08d16bc
-search	Ilford PAN 400	7	293c7617
+search	Ilford PAN 100	6	52621e64
+search	Ilford PAN 400	6	311ec272
 search	Ilford PAN F (Black box, DX coded)	1	4ae58c1c
 search	Ilford PAN F (Pl) (50 ASA)	3	eebfeeb1
 search	Ilford PAN F PLUS (50 ASA) (Black Box)	1	ef779fd9
 search	Ilford PAN F PLUS (50 ASA) (White Box)	1	a752992e
 search	Ilford PAN F PLUS (Black&White box)	1	eaa6619c
-search	Ilford SFX200	6	cc89cd64
-search	Ilford SP815T	2	272ed38e
-search	Ilford SP816T POLY	2	2b0b2e79
-search	Ilford UNIVERSAL 100	2	7039b3d7
-search	Ilford UNIVERSAL 400	2	748186df
+search	Ilford SFX200	5	bcf853b6
+search	Ilford SP815T	1	a0e5a04f
+search	Ilford SP816T POLY	1	cd0da7a4
+search	Ilford UNIVERSAL 100	1	a41d405f
+search	Ilford UNIVERSAL 400	1	7bc5fce0
 search	Ilford XP1 400 (P1) Chromogenic (iso 400)	2	a7d91028
 search	Ilford XP1 400 Chromogenic (iso 400)	2	a7d91028
 search	Ilford XP2 400 Chromogenic	2	623d2b74
@@ -1864,7 +1864,7 @@ search	Orwo QRS-100 Orwocolor	1	fc039c2d
 search	Osco Color Print ISO 200 Sav-On Osco	1	df9487d5
 search	PAN 100	176	a72b5ee9
 search	PAN 400	159	ac11b925
-search	PAN F	492	bea887df
+search	PAN F	490	b7a419b4
 search	PAN F (P1)	7	29f6716e
 search	PAN F PLUS	22	48fc1dfb
 search	PC Color 100	2	a96903ea
@@ -2493,7 +2493,7 @@ search	fnac	3	e5e07fa0
 search	focal	4	e59ee30c
 search	foma	25	d56661e5
 search	fomapan	16	35b5d9cc
-search	for	292	68359809
+search	for	263	da77fee8
 search	format	11	88d2ce82
 search	forte	3	1f38e1ab
 search	fortecolor	2	db98e2a2
@@ -2636,8 +2636,8 @@ search	ificolor 200	1	886b2331
 search	ii	105	85eafd1e
 search	iii	25	2c9f43e0
 search	ilfocolor	4	47780cfb
-search	ilford	105	20e6920a
-search	ilford delta	15	7bbb2b18
+search	ilford	76	746de18e
+search	ilford delta	10	49393669
 search	imaging	93	97a48c61
 search	imation	33	ce5ab90b
 search	impresa	7	0b4eb716
@@ -2828,7 +2828,7 @@ search	only	49	904c5b99
 search	opal	1	49502efe
 search	opthalmic	2	1d4fc064
 search	optima	36	bc4c6840
-search	or	1340	325fa935
+search	or	1311	0a4e4e59
 search	oriental	3	216adfd1
 search	original	11	1a3803e0
 search	orizzonti	1	894c37f5
@@ -2877,7 +2877,7 @@ search	perfecttouch	1	0468b4ac
 search	perutz	97	de5fbe3b
 search	pharmacies	10	8055554f
 search	phoenix	3	ae133477
-search	photo	194	9bdaea5d
+search	photo	165	d5813c03
 search	photocité	2	c708b9f2
 search	photohall	3	1663eba0
 search	photoimaging	40	83cc73d4
@@ -2985,7 +2985,7 @@ search	rayoscope	1	5b089151
 search	rb	31	dc476a4a
 search	rc	27	3d159cb3
 search	rc100	2	926d0bcd
-search	rd	133	854fe4d6
+search	rd	104	e026d273
 search	rdp	5	8fbe0c8f
 search	rdpii	3	bc144d6a
 search	rdpiii	1	cb252514
@@ -3199,7 +3199,7 @@ search	tmy	7	626fc2bc
 search	tmy3200	1	80465c32
 search	tmz	3	db725600
 search	tmz3200	1	8430baa4
-search	to	378	d7bcc7fb
+search	to	349	136857ae
 search	tone	3	12b8b7c7
 search	top	17	436dc649
 search	totaly	1	93d52b4e

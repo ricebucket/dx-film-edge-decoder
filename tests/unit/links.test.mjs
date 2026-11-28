@@ -65,6 +65,55 @@ test('a heading\'s place is named as GitHub names it', () => {
   assert.deepEqual([...ids], ['04--the-data', 'big-film-database--community-data', 'fujis-frame-number-barcode', '更新数据', 'notes', 'notes-1']);
 });
 
+/**
+ * The marks of bold and italics in a .md text that GitHub would show as
+ * typed, each as "line 3: …the text around it…". By CommonMark's rule a run
+ * of * opens only before a letter or digit, or before a punctuation mark
+ * that a space or another mark comes before; it closes only after a letter
+ * or digit, or after a punctuation mark that a space or another mark
+ * follows. So `**词：**词` stays as typed, where `**词**：词` is bold.
+ */
+function strayStars(text) {
+  const mark = /[\p{P}$+<=>^`|~]/u; // punctuation as GitHub counts it: every ASCII mark, and Unicode's punctuation
+  const space = (c) => c === undefined || /\s/u.test(c);
+  const out = [];
+  let fenced = false;
+  let open = {}; // by the length of a run: the line where one stands open
+  const close = () => {
+    for (const [length, line] of Object.entries(open)) out.push(`line ${line}: ${'*'.repeat(Number(length))} is not closed in its paragraph`);
+    open = {};
+  };
+  text.split('\n').forEach((raw, i) => {
+    if (/^\s*```/.test(raw)) fenced = !fenced;
+    // Code is not looked at: a span of it counts as the mark it starts with.
+    const line = fenced || /^\s*```/.test(raw) ? '' : raw.replace(/`[^`]*`/g, '`');
+    if (!line.trim()) return close(); // a paragraph ends
+    for (const run of line.matchAll(/\*+/g)) {
+      const [before, after] = [line[run.index - 1], line[run.index + run[0].length]];
+      const opens = !space(after) && (!mark.test(after) || space(before) || mark.test(before));
+      const closes = !space(before) && (!mark.test(before) || space(after) || mark.test(after));
+      const length = run[0].length;
+      // The runs of one length open and close in turn, as they were meant to, whether or not each one can.
+      if (!(open[length] ? closes : opens)) out.push(`line ${i + 1}: …${line.slice(Math.max(0, run.index - 8), run.index + length + 8)}… ${open[length] ? 'closes' : 'opens'} nothing`);
+      if (open[length]) delete open[length];
+      else open[length] = i + 1;
+    }
+  });
+  close();
+  return out;
+}
+
+test('bold and italics in the documents are marked so that GitHub shows them: a punctuation mark stands outside the ** in Chinese text', () => {
+  const files = documents().filter((file) => file.endsWith('.md'));
+  assert.ok(files.length > 20, `${files.length} files`);
+  assert.deepEqual(files.flatMap((file) => strayStars(readFileSync(join(ROOT, file), 'utf8')).map((at) => `${file}, ${at}`)), []);
+  // What it finds, and what it lets pass.
+  assert.deepEqual(strayStars('# 标题\n\n- **片条：**用浏览器。\n- **照片：**7 根细条。'), ['line 3: …- **片条：**用浏览器。… closes nothing', 'line 4: …- **照片：**7 根细条。… closes nothing']);
+  assert.deepEqual(strayStars('- **片条**：用浏览器。\n- **工作流：**`npm test` 会检查。\n- **The strip:** measure it. A *title*, and (**this**).'), []);
+  assert.deepEqual(strayStars('**Bold over\ntwo lines:** fine.\n\n```sh\necho **\n```\n\nIn code: `a ** b`.'), []);
+  assert.deepEqual(strayStars('A *title\n\nof a work*.'), ['line 1: * is not closed in its paragraph', 'line 3: …f a work*.… opens nothing', 'line 3: * is not closed in its paragraph']);
+});
+
 test('the npm commands that the documentation, the scripts and the workflow name are scripts in package.json', () => {
   const { scripts } = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
   const code = readdirSync(join(ROOT, 'scripts'), { recursive: true }).filter((name) => name.endsWith('.mjs')).map((name) => join('scripts', name));

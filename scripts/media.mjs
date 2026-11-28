@@ -7,7 +7,7 @@
 //   npm run media -- --force   # the videos in any case
 //
 // Each recording of the videos comes out a little different, and each one
-// committed adds about 27 MB to the repository's history, so they are
+// committed adds to the repository's history, so they are
 // recorded again only when the screenshots show a change: when this run
 // changed them, or when they differ from the last commit while the videos
 // are still its own (screenshots taken on their own since).

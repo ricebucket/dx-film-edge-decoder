@@ -9,10 +9,6 @@ on:
 permissions:
   contents: read
 
-env:
-  # Playwright's version: its browsers are kept between runs under it.
-  PLAYWRIGHT: 1.64.1
-
 jobs:
   unit:
     name: Unit tests and data check
@@ -61,18 +57,22 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-      # Playwright is not a project dependency; install it on the runner only.
-      - run: npm install -g @playwright/test@${{ env.PLAYWRIGHT }} @axe-core/playwright@4.14.0
+      # Playwright is not a project dependency; install it on the runner only:
+      # the newest, as DEVELOPMENT.md's command installs it on a new machine.
+      - run: npm install -g @playwright/test @axe-core/playwright@4.14.0
       # Its browsers are kept from one run to the next, so that only a new
       # version downloads them. The system packages they need are installed
-      # each time. The key names the runner's Ubuntu release: WebKit is built
-      # for one release, and a build kept from another does not start.
+      # each time. The key names the version installed, and the runner's
+      # Ubuntu release: WebKit is built for one release, and a build kept from
+      # another does not start.
+      - id: playwright
+        run: echo "version=$(playwright --version | cut -d' ' -f2)" >> "$GITHUB_OUTPUT"
       - id: system
         run: . /etc/os-release && echo "release=$VERSION_ID" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ steps.system.outputs.release }}-${{ env.PLAYWRIGHT }}-${{ contains(matrix.browsers, 'webkit') && 'webkit' || 'chromium-shell' }}
+          key: playwright-${{ runner.os }}-${{ steps.system.outputs.release }}-${{ steps.playwright.outputs.version }}-${{ contains(matrix.browsers, 'webkit') && 'webkit' || 'chromium-shell' }}
       - run: playwright install --with-deps ${{ matrix.browsers }}
       - run: npm run test:e2e -- ${{ matrix.tests }}
         env:

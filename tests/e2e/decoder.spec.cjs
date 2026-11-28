@@ -54,7 +54,7 @@ test('cells can be typed with the keyboard', async ({ page }) => {
   await expect(dataCell(page, 8)).toBeFocused();
   await page.keyboard.press('Space');
   await expect(dataCell(page, 8)).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('#result .status')).toHaveText('One problem to check');
+  await expect(page.locator('#result .status')).toHaveText('The parity check fails');
 });
 
 test('with Mirror on, typing also starts at cell 7 and goes on in reading order', async ({ page }) => {
@@ -65,10 +65,93 @@ test('with Mirror on, typing also starts at cell 7 and goes on in reading order'
   await dataCell(page, 7).focus();
   for (const bit of BW400CN_23_TYPED) await page.keyboard.press(bit);
   await expect(page.locator('#result-title')).toHaveText('KODAK Professional BW400CN Film');
-  // Backspace steps back in reading order too: to cell 25, right of cell 27
-  // here, over the unassigned cell 26 between them.
+  // Backspace first takes back the last key, on cell 27, where focus stayed. Then it steps back in reading
+  // order too: to cell 25, right of cell 27 here, over the unassigned cell 26 between them.
+  await page.keyboard.press('Backspace');
+  await expect(dataCell(page, 27)).toBeFocused();
   await page.keyboard.press('Backspace');
   await expect(dataCell(page, 25)).toBeFocused();
+});
+
+test('Backspace right after the last cell was typed takes that key back, not the one before it', async ({ page }) => {
+  await page.goto('/');
+  const status = page.locator('#result .status');
+  const pressed = (n) => dataCell(page, n).getAttribute('aria-pressed');
+  // A code's keys in reading order, from the page's own codec, typed from cell 7 on: the last one, the parity cell's, wrong.
+  const typeWithTheLastKeyWrong = async (code, format) => {
+    const keys = await page.evaluate((asked) => {
+      const bits = window.DX.codec.encode(asked.code, asked.format);
+      return window.DX.codec.layout(asked.format).filter((c) => c.editable).map((c) => bits[c.cell - 1]);
+    }, { code, format });
+    await dataCell(page, 7).focus();
+    for (const key of keys.slice(0, -1)) await page.keyboard.press(key);
+    await page.keyboard.press(keys[keys.length - 1] === '1' ? '0' : '1');
+    return keys[keys.length - 1];
+  };
+  // DX 79-15, frame 23A: the cell before the last one typed is the A flag's, with its bar.
+  const right = await typeWithTheLastKeyWrong({ part1: 79, part2: 15, frame: 23, half: true }, 'long');
+  await expect(status).toHaveText('The parity check fails');
+  await expect(dataCell(page, 27)).toBeFocused();
+  await page.keyboard.press('Backspace');
+  expect([await pressed(25), await pressed(27)]).toEqual(['true', 'false']);
+  await expect(dataCell(page, 27)).toBeFocused();
+  await page.keyboard.press(right);
+  await expect(status).toHaveText('Valid DX code');
+  await expect(page.locator('#result .readout__value--edge')).toHaveText('23A');
+  // Once more it takes back the last key; after that it steps back, as in typed text: the A flag's bar goes.
+  await page.keyboard.press('Backspace');
+  await expect(dataCell(page, 27)).toBeFocused();
+  expect(await pressed(25)).toBe('true');
+  await page.keyboard.press('Backspace');
+  await expect(dataCell(page, 25)).toBeFocused();
+  expect(await pressed(25)).toBe('false');
+  // The arrow keys end it: away from the last cell and back, Backspace steps back.
+  await page.keyboard.press('1');
+  await page.keyboard.press('1');
+  await expect(dataCell(page, 27)).toBeFocused();
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('ArrowRight');
+  await expect(dataCell(page, 27)).toBeFocused();
+  await page.keyboard.press('Backspace');
+  await expect(dataCell(page, 25)).toBeFocused();
+  expect([await pressed(25), await pressed(27)]).toEqual(['false', 'true']);
+  // So does a change from outside: the last key undone from the keyboard, with focus still on its cell.
+  await page.keyboard.press('1');
+  await page.keyboard.press('0');
+  await expect(dataCell(page, 27)).toBeFocused();
+  expect([await pressed(25), await pressed(27)]).toEqual(['true', 'false']);
+  await page.keyboard.press('ControlOrMeta+z');
+  expect(await pressed(27)).toBe('true');
+  await expect(dataCell(page, 27)).toBeFocused();
+  await page.keyboard.press('Backspace');
+  await expect(dataCell(page, 25)).toBeFocused();
+  // So does focus leaving the strip, with Tab, and coming back …
+  await page.keyboard.press('1');
+  await page.keyboard.press('1');
+  await expect(dataCell(page, 27)).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(dataCell(page, 27)).not.toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(dataCell(page, 27)).toBeFocused();
+  await page.keyboard.press('Backspace');
+  await expect(dataCell(page, 25)).toBeFocused();
+  // … and a press on a cell, here the last one itself, which empties it.
+  await page.keyboard.press('1');
+  await page.keyboard.press('1');
+  await dataCell(page, 27).click();
+  expect([await pressed(25), await pressed(27)]).toEqual(['true', 'false']);
+  await page.keyboard.press('Backspace');
+  await expect(dataCell(page, 25)).toBeFocused();
+  expect(await pressed(25)).toBe('false');
+  // With 7 thin bars the cell before the last is the last one of Part 2: DX 79-7 stays DX 79-7.
+  await page.locator('#toolbar').getByRole('button', { name: '7 thin bars' }).click();
+  await page.getByRole('button', { name: 'Clear' }).click();
+  await typeWithTheLastKeyWrong({ part1: 79, part2: 7 }, 'short');
+  await expect(status).toHaveText('The parity check fails');
+  await page.keyboard.press('Backspace');
+  await expect(status).toHaveText('Valid DX code (23-cell layout)');
+  await expect(page.locator('#result-title')).toHaveText('KODACOLOR VR200 Film');
+  await expect(page.locator('#result .readout__value').first()).toHaveText('79-7');
 });
 
 test('dragging paints several cells in one stroke, undone in one step', async ({ page, isMobile }) => {
@@ -155,8 +238,9 @@ test('a misread bar fails parity and the right correction is offered', async ({ 
   const misread = BW400CN_23.slice(0, 9) + '0' + BW400CN_23.slice(10); // cell 10 lost its bar
   await page.goto(`/?bits=${misread}`);
   const result = page.locator('#result');
-  await expect(result.locator('.status')).toHaveText('One problem to check');
-  await expect(result).toContainText('The parity check fails');
+  // The status names the problem; the box under it has the advice, and does not name it again.
+  await expect(result.locator('.status')).toHaveText('The parity check fails');
+  await expect(result.locator('.problem')).toHaveText('One bar is probably misread: check faint or scratched bars, or the next code along the film.');
   await expect(result.locator('#result-title')).toContainText('As copied:');
   // Before the result's own heading, so not a heading itself.
   await expect(result.locator('.fixes__title')).toHaveJSProperty('tagName', 'P');

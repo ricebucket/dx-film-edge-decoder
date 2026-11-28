@@ -2110,6 +2110,13 @@ mark.shared {
   .row-dot {
     display: inline;
   }
+
+  /* The dot after the source's letters stands in the name's own text, where
+     the row's gap does not reach: as much room on each side as the other
+     dots have (after the letters' own 8 px). */
+  .match__title .row-dot {
+    margin: 0 10px 0 2px;
+  }
 }
 
 /* A row with a button of its own, as in Find a film. */

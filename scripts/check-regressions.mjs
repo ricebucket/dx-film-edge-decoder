@@ -20,9 +20,10 @@
 // `npm run check:regressions -- --against [commit]` compares the working tree
 // with a commit instead (the last one, if none is named): the same states,
 // down to the place and size of every element, both measured on this machine.
-// In place of a commit it takes a folder with a copy of the project, or of
-// its site/, made before a change that is not committed. It is for a change
-// that is meant to move nothing. It reports and never fails.
+// In place of a commit it takes a folder made before a change that is not
+// committed: a copy of the project, or a copy of its site/ (`cp -r site
+// <folder>`). It is for a change that is meant to move nothing. It reports
+// and never fails.
 //
 // Needs Playwright with Chromium, installed outside this repository; see
 // scripts/run-e2e.mjs. The snapshots change with the film data: update them
@@ -78,6 +79,11 @@ const useSevenBarPhoto = async (page) => {
   await page.locator('.photo__result button').first().click();
   await page.locator('#strip .strip__photo:not([hidden])').waitFor();
 };
+// One bar more than the film has: the parity check then fails. (Two bars changed would pass it again.)
+const failCheck = async (page) => {
+  await page.locator('#strip .track--data [data-cell="9"]').click();
+  await page.locator('#result .fixes').waitFor();
+};
 const find = (text) => async (page) => {
   // The search waits a moment after the last key: its reply is then no longer the opening one, read before typing.
   const opening = await page.locator('#finder-help').textContent();
@@ -96,10 +102,13 @@ const STATES = [
   { name: 'empty, 7 thin bars', query: '?layout=23' },
   { name: 'a code', query: '?dx=79-15/23' },
   { name: 'a code with a half frame', query: '?dx=96-12/14A' },
+  // What a fold holds is seen only while it is open: two states open one each.
+  { name: 'a code, its raw fields open', query: '?dx=79-15/23', steps: (page) => page.locator('#result details.raw summary').click() },
   { name: 'a code, mirrored', query: '?dx=79-15/23', steps: (page) => page.locator('#mirror-toggle').click() },
   { name: 'a 7-bar code', steps: async (page) => { await page.locator('.examples .chip').nth(4).click(); await page.locator('#result .readout__value').first().waitFor(); } },
   { name: 'a code on slide film', query: '?dx=12-1/3', steps: (page) => page.locator('.looks button').nth(2).click() },
-  { name: 'a code that fails its check', query: '?dx=79-15/23', steps: async (page) => { for (const cell of [9, 10]) await page.locator(`#strip .track--data [data-cell="${cell}"]`).click(); } },
+  { name: 'a code that fails its check', query: '?dx=79-15/23', steps: failCheck },
+  { name: 'a code that fails its check, the other corrections open', query: '?dx=79-15/23', steps: async (page) => { await failCheck(page); await page.locator('#result .fixes__more summary').click(); } },
   { name: 'the all-zero code', query: '?dx=0-0/0' },
   { name: 'a number the registry lists without a Part 2', query: '?dx=88-1/1' },
   { name: 'a film picked', query: '?dx=3-9/1', steps: async (page) => { await page.locator('#ref-part1').selectOption('3'); await page.locator('.products-table tbody tr:visible button:not([disabled])').last().click(); } },
@@ -505,15 +514,25 @@ function siteAt(commit) {
   return dir;
 }
 
+/**
+ * The site in a folder made earlier in place of a commit: its site/ where the
+ * folder is a copy of the project, the folder itself where it is a copy of
+ * site/, null where it is neither.
+ */
+export function siteIn(folder) {
+  if (existsSync(join(folder, 'site', 'index.html'))) return join(folder, 'site');
+  return existsSync(join(folder, 'index.html')) && existsSync(join(folder, 'js', 'app.js')) ? folder : null;
+}
+
 /** What differs between a commit and the working tree, down to every element's box. */
 async function against(commit) {
-  // A folder with a copy of the project made earlier, in place of a commit.
-  const copy = existsSync(join(commit, 'site', 'index.html'));
-  const dir = copy ? commit : siteAt(commit);
+  const copy = siteIn(commit);
+  const dir = copy ? null : siteAt(commit);
+  const site = copy || join(dir, 'site');
   // Ctrl-C: the copy of the commit's site goes too.
-  if (!copy) process.on('SIGINT', () => { rmSync(dir, { recursive: true, force: true }); process.exit(130); });
+  if (dir) process.on('SIGINT', () => { rmSync(dir, { recursive: true, force: true }); process.exit(130); });
   try {
-    const [was, now] = [await collect(join(dir, 'site'), { full: true }), await collect(join(ROOT, 'site'), { full: true })];
+    const [was, now] = [await collect(site, { full: true }), await collect(join(ROOT, 'site'), { full: true })];
     let states = 0;
     let changed = 0;
     for (const lang of Object.keys(now)) {
@@ -553,7 +572,7 @@ async function against(commit) {
         }
       }
     }
-    const [before, after] = [lookupSnapshot(join(dir, 'site')), lookupSnapshot(join(ROOT, 'site'))];
+    const [before, after] = [lookupSnapshot(site), lookupSnapshot(join(ROOT, 'site'))];
     const lookupsDiffer = before !== after;
     if (lookupsDiffer) {
       const old = new Set(before.split('\n'));
@@ -562,7 +581,7 @@ async function against(commit) {
     }
     console.log(`\nAgainst ${commit}: ${changed} of ${states} page states differ; the lookups ${lookupsDiffer ? 'differ' : 'are the same'}.`);
   } finally {
-    if (!copy) rmSync(dir, { recursive: true, force: true });
+    if (dir) rmSync(dir, { recursive: true, force: true });
   }
 }
 

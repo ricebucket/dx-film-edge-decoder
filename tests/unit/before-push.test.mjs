@@ -1,10 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { readFileSync, readdirSync } from 'node:fs';
-import { join } from 'node:path';
+import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { delimiter, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { STEPS, changedTests, commandOf, leftByHand, planned, runAll, testsOf, withoutOtherVersion } from '../../scripts/before-push.mjs';
+import { STEPS, changedTests, commandOf, leftByHand, partSteps, planned, runAll, testsOf, withoutOtherVersion } from '../../scripts/before-push.mjs';
 
 // `npm run before-push` (scripts/before-push.mjs): the steps before a push
 // that a command can do. The steps themselves are the project's other
@@ -14,7 +15,7 @@ import { STEPS, changedTests, commandOf, leftByHand, planned, runAll, testsOf, w
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const read = (file) => readFileSync(join(ROOT, file), 'utf8');
 
-/** The commands a DEVELOPING document lists under its step for `npm run before-push`, each once, in order. */
+/** The commands a DEVELOPMENT document lists under its step for `npm run before-push`, each once, in order. */
 function listed(text) {
   const lines = text.split('\n');
   const at = lines.findIndex((line) => /^1\. .*`npm run before-push`/.test(line));
@@ -29,11 +30,32 @@ function listed(text) {
   return commands;
 }
 
-test('before-push runs the commands that DEVELOPING.md lists under it, in that order, in each version of the document', () => {
+test('before-push names the steps by hand that go with a part changed since the last push, each once, as DEVELOPMENT.md has them', () => {
+  assert.deepEqual(partSteps([]), []);
+  assert.deepEqual(partSteps(['site/js/app.js', 'README.md', 'tests/e2e/site.spec.cjs']), []);
+  assert.deepEqual(partSteps(['site/js/ui-photo.js', '.github/workflows/tests.yml', 'site/js/dx-image.js', 'site/css/style.css', 'site/js/ui-strip.js']), [
+    '- The strip changed: measure the cost of moving the mouse across the cells, at pixel ratio 1 and at 2.',
+    '- The stylesheet changed: look at the printed page, and measure that cost of the strip if one of its rules changed.',
+    '- The photo reader changed: compare what it reads from 7-bar photos with the version before the change.',
+    '- The GitHub workflow changed: watch its first run.',
+  ]);
+  // The files it looks for exist, and the document has the section with these steps.
+  for (const file of ['site/js/ui-strip.js', 'site/css/style.css', 'site/js/dx-image.js', 'site/js/ui-photo.js', '.github/workflows/tests.yml']) assert.equal(partSteps([file]).length, 1, file);
+  for (const file of ['site/js/ui-strip.js', 'site/css/style.css', 'site/js/dx-image.js', 'site/js/ui-photo.js', '.github/workflows/tests.yml']) assert.ok(read(file).length > 0, file);
+  const section = read('DEVELOPMENT.md').split('## When a particular part changes')[1].split('\n## ')[0];
+  for (const words of ['moving the mouse across the cells at pixel ratio 1 and at 2', 'look at the printed page', 'from 7-bar photos with the version before the change', 'watch its first run']) assert.ok(section.replace(/\s+/g, ' ').includes(words), words);
+  // They come first in what is left to do by hand.
+  assert.deepEqual(leftByHand({ changed: [], sincePush: ['site/js/ui-strip.js'] }), [
+    '- The strip changed: measure the cost of moving the mouse across the cells, at pixel ratio 1 and at 2.',
+    '- git status: nothing differs from the last commit.',
+  ]);
+});
+
+test('before-push runs the commands that DEVELOPMENT.md lists under it, in that order, in each version of the document', () => {
   const steps = STEPS.map(commandOf);
   assert.deepEqual(steps, [...new Set(steps)], 'no command twice');
-  const documents = readdirSync(ROOT).filter((name) => /^DEVELOPING(\.[\w-]+)?\.md$/.test(name)).sort();
-  assert.deepEqual(documents, ['DEVELOPING.md', 'DEVELOPING.zh-CN.md']);
+  const documents = readdirSync(ROOT).filter((name) => /^DEVELOPMENT(\.[\w-]+)?\.md$/.test(name)).sort();
+  assert.deepEqual(documents, ['DEVELOPMENT.md', 'DEVELOPMENT.zh-CN.md']);
   for (const name of documents) assert.deepEqual(listed(read(name)), steps, name);
 });
 
@@ -211,14 +233,14 @@ test('every browser test of the project starts and ends where before-push looks 
 test('before-push names a document or sources page changed without its other version', () => {
   assert.deepEqual(withoutOtherVersion([
     'README.md', 'README.zh-CN.md',
-    'DEVELOPING.md',
+    'DEVELOPMENT.md',
     'research/02-frame-numbers.zh-CN.md',
     'site/sources.zh-CN.html',
     'site/index.html',
     'site/js/i18n/zh-CN.js',
     'data/README.md', 'data/README.zh-CN.md',
   ]), [
-    ['DEVELOPING.md', 'DEVELOPING.zh-CN.md'],
+    ['DEVELOPMENT.md', 'DEVELOPMENT.zh-CN.md'],
     ['research/02-frame-numbers.zh-CN.md', 'research/02-frame-numbers.md'],
     ['site/sources.zh-CN.html', 'site/sources.html'],
   ]);
@@ -229,6 +251,11 @@ test('before-push ends with what is left to do by hand: the pictures and videos 
   assert.deepEqual(leftByHand({ changed: [] }), ['- git status: nothing differs from the last commit.']);
   assert.deepEqual(leftByHand({ changed: null }), ['- git status: git could not list what changed.']);
   assert.deepEqual(leftByHand({ changed: ['site/js/app.js'] }), ['- git status: 1 file is changed or new. The snapshots, pictures and videos among them belong to the commit.']);
+  // Files changed again after they were staged: a commit would take what no step ran.
+  assert.deepEqual(leftByHand({ changed: ['site/js/app.js', 'tests/e2e/a.spec.cjs', 'README.md', 'README.zh-CN.md'], restaged: ['site/js/app.js', 'tests/e2e/a.spec.cjs'] }), [
+    '- Changed again after `git add`, so a commit would take a version that these steps did not run. Stage again:\n    site/js/app.js, tests/e2e/a.spec.cjs',
+    '- git status: 4 files are changed or new. The snapshots, pictures and videos among them belong to the commit.',
+  ]);
 
   const lines = leftByHand({
     changed: [
@@ -238,7 +265,7 @@ test('before-push ends with what is left to do by hand: the pictures and videos 
     outside: ['tests/e2e/helpers.cjs'],
   });
   assert.deepEqual(lines, [
-    '- tests/e2e/helpers.cjs changed outside a test, so the tests that use that part were not repeated.\n    To repeat one: npm run test:repeat -- -g "words of its name"',
+    '- tests/e2e/helpers.cjs changed outside a test: tests that use that part and did not change themselves were not repeated.\n    To repeat one: npm run test:repeat -- -g "words of its name"',
     '- Look at the pictures that differ from the last commit:\n    .github/screenshot.png, research/img/layout.svg',
     '- Watch the videos that differ from the last commit:\n    .github/demo.webm, .github/demo-vertical.zh-CN.mp4',
     '- README.md is changed and its other version, README.zh-CN.md, is not.',
@@ -246,9 +273,217 @@ test('before-push ends with what is left to do by hand: the pictures and videos 
   ]);
 });
 
-test('before-push runs nothing when given an option it does not know', () => {
-  const run = spawnSync(process.execPath, [join(ROOT, 'scripts', 'before-push.mjs'), '--keep-going', '--force'], { encoding: 'utf8' });
-  assert.equal(run.status, 1);
-  assert.equal(run.stdout, '');
-  assert.equal(run.stderr, 'Unknown option --force: the options are --keep-going and --videos.\n');
+// ---- The command itself, in a project of its own
+//
+// What the tests above leave out: asking git, running a step, and ending the
+// run. Nothing real runs here. The project has the command, a package.json
+// whose steps are all one stand-in, a stand-in for the license tool on the
+// PATH, two documents and a file of browser tests. Its git leaves out this
+// computer's settings and the git variables the tests may run with, which
+// would make it work on another repository.
+
+const A_SPEC = `const { test } = require('@playwright/test');
+
+test('one', async ({ page }) => {
+  await page.goto('/');
+});
+
+test('two', async ({ page }) => {
+  await page.goto('/#two');
+});
+`;
+
+// The license tool's stand-in is a shell script.
+const noPlayground = process.platform === 'win32' ? 'needs a shell script on the PATH' : spawnSync('git', ['--version']).error ? 'needs git' : false;
+
+/** The project, with `run(options, environment)`: how the command ended, what it printed, and the steps it ran with what each was given. */
+function playground() {
+  const root = mkdtempSync(join(tmpdir(), 'dx-before-push-'));
+  const dir = join(root, 'project');
+  const write = (file, text) => {
+    mkdirSync(dirname(join(dir, file)), { recursive: true });
+    writeFileSync(join(dir, file), text);
+  };
+  for (const file of ['scripts/before-push.mjs', 'scripts/lib/main.mjs']) {
+    mkdirSync(dirname(join(dir, file)), { recursive: true });
+    cpSync(join(ROOT, file), join(dir, file));
+  }
+  // A step notes its name and what it was given, outside the project, and ends as the environment tells it.
+  write('step.mjs', [
+    "import { appendFileSync } from 'node:fs';",
+    'const [name, ...given] = process.argv.slice(2);',
+    "appendFileSync(new URL('../ran.txt', import.meta.url), `${[name, ...given].join(' ')}\\n`);",
+    "if (process.env.STEP_STOPPED === name) process.kill(process.pid, 'SIGKILL');",
+    'process.exit(process.env.STEP_FAILS === name ? 1 : 0);',
+    '',
+  ].join('\n'));
+  write('package.json', `${JSON.stringify({ scripts: Object.fromEntries(STEPS.filter((step) => step.script).map((step) => [step.script, `node step.mjs ${step.script}`])) })}\n`);
+  write('README.md', '# A project\n');
+  write('README.zh-CN.md', '# 一个项目\n');
+  write('tests/e2e/a.spec.cjs', A_SPEC);
+  const quoted = (path) => `'${path.replace(/'/g, "'\\''")}'`;
+  mkdirSync(join(root, 'bin'));
+  writeFileSync(join(root, 'bin', 'reuse'), `#!/bin/sh\nexec ${quoted(process.execPath)} ${quoted(join(dir, 'step.mjs'))} licenses "$@"\n`);
+  chmodSync(join(root, 'bin', 'reuse'), 0o755);
+  mkdirSync(join(root, 'empty'));
+  writeFileSync(join(root, 'gitconfig'), '');
+  const env = {
+    ...Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith('GIT_'))),
+    NODE_TEST_CONTEXT: undefined, // as from a shell, not as a test file of this run
+    GIT_CONFIG_GLOBAL: join(root, 'gitconfig'),
+    GIT_CONFIG_NOSYSTEM: '1',
+    GIT_CEILING_DIRECTORIES: root,
+    PATH: `${join(root, 'bin')}${delimiter}${process.env.PATH}`,
+  };
+  const git = (...args) => {
+    const done = spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', ...args], { cwd: dir, env, encoding: 'utf8' });
+    assert.equal(done.status, 0, `git ${args.join(' ')}: ${done.stderr}`);
+  };
+  // Started from another folder than the project's: the steps still run in the project.
+  const run = (options = [], more = {}) => {
+    rmSync(join(root, 'ran.txt'), { force: true });
+    const done = spawnSync(process.execPath, [join(dir, 'scripts', 'before-push.mjs'), ...options], { cwd: root, encoding: 'utf8', env: { ...env, ...more } });
+    const ran = existsSync(join(root, 'ran.txt')) ? readFileSync(join(root, 'ran.txt'), 'utf8').trim().split('\n') : [];
+    // The summary: "passed     unit tests (0 s)" as "unit tests: passed".
+    const steps = [...done.stdout.matchAll(/^(passed|failed|not needed|not run) +(.+?)(?: \(\d+ s\)|: .*)?$/gm)].map(([, status, name]) => `${name}: ${status}`);
+    return { status: done.status, stdout: done.stdout, stderr: done.stderr, ran, steps };
+  };
+  return { root, dir, write, git, run, remove: () => rmSync(root, { recursive: true, force: true }) };
+}
+
+const EVERY_STEP = ['test', 'check:types', 'check:styles', 'licenses lint', 'check:regressions', 'test:e2e', 'test:mutants', 'media'];
+
+test('before-push itself runs every step in the project’s folder and ends with status 0; after a step that failed or was stopped it ends with status 1', { skip: noPlayground }, () => {
+  const { git, run, remove } = playground();
+  try {
+    git('init', '-q');
+    git('add', '.');
+    git('commit', '-qm', 'start');
+
+    // Nothing changed: every step but the repeat, each run where its files are, and the run passes.
+    const clean = run();
+    assert.equal(clean.status, 0, clean.stdout + clean.stderr);
+    assert.deepEqual(clean.ran, EVERY_STEP);
+    assert.deepEqual(clean.steps, STEPS.map((step) => `${step.name}: ${step.script === 'test:repeat' ? 'not needed' : 'passed'}`));
+    assert.match(clean.stdout, /^not needed new and changed browser tests, many times over: no browser test is new or changed$/m);
+    assert.match(clean.stdout, /^- git status: nothing differs from the last commit\.$/m);
+    assert.match(clean.stdout, /\nEvery step passed\.\n$/);
+
+    // A step fails: the rest is not run, and the run does not pass.
+    const failed = run([], { STEP_FAILS: 'check:styles' });
+    assert.equal(failed.status, 1);
+    assert.deepEqual(failed.ran, ['test', 'check:types', 'check:styles']);
+    assert.deepEqual(failed.steps.slice(0, 4), ['unit tests: passed', 'types: passed', 'styles: failed', 'licenses: not run']);
+    assert.match(failed.stdout, /\nNot ready to push\. Failed: styles\. Not run: licenses; the page against its snapshots; browser tests on all three devices; new and changed browser tests, many times over; mutants; diagrams, screenshots and videos\.\n$/);
+    assert.doesNotMatch(failed.stdout, /Every step passed/);
+
+    // With --keep-going the rest runs all the same, and the run still does not pass.
+    const kept = run(['--keep-going'], { STEP_FAILS: 'check:styles' });
+    assert.equal(kept.status, 1);
+    assert.deepEqual(kept.ran, EVERY_STEP);
+    assert.match(kept.stdout, /\nNot ready to push\. Failed: styles\.\n$/);
+
+    // A step stopped from outside has no status of its own: it has failed.
+    const stopped = run([], { STEP_STOPPED: 'check:types' });
+    assert.equal(stopped.status, 1);
+    assert.deepEqual(stopped.steps.slice(0, 3), ['unit tests: passed', 'types: failed', 'styles: not run']);
+
+    // --videos: the media step records the videos in any case.
+    const videos = run(['--videos']);
+    assert.equal(videos.status, 0, videos.stdout + videos.stderr);
+    assert.deepEqual(videos.ran, [...EVERY_STEP.slice(0, -1), 'media --force']);
+  } finally {
+    remove();
+  }
+});
+
+test('before-push itself repeats the browser tests that are new or changed since the last push, committed or not, and counts the files that git status lists', { skip: noPlayground }, () => {
+  const { root, git, run, write, remove } = playground();
+  try {
+    git('init', '-q');
+    git('add', '.');
+    git('commit', '-qm', 'start');
+    const repeated = (done) => done.ran.filter((step) => step.startsWith('test:repeat'));
+
+    // A test changed and not committed: that test, by its file and line.
+    write('tests/e2e/a.spec.cjs', A_SPEC.replace('/#two', '/#2'));
+    const changed = run();
+    assert.equal(changed.status, 0, changed.stdout + changed.stderr);
+    assert.deepEqual(repeated(changed), ['test:repeat tests/e2e/a.spec.cjs:7']);
+    assert.match(changed.stdout, /^- git status: 1 file is changed or new\./m);
+
+    // A new file of tests that git does not know yet: its tests too.
+    write('tests/e2e/b.spec.cjs', A_SPEC.replace("test('two'", "test('three'"));
+    const added = run();
+    assert.deepEqual(repeated(added), ['test:repeat tests/e2e/a.spec.cjs:7 tests/e2e/b.spec.cjs:3 tests/e2e/b.spec.cjs:7']);
+    assert.match(added.stdout, /^- git status: 2 files are changed or new\./m);
+
+    // Committed, and not pushed: the same tests, compared with what the branch has where it is pushed to.
+    git('init', '-q', '--bare', join(root, 'pushed.git'));
+    git('remote', 'add', 'origin', join(root, 'pushed.git'));
+    git('push', '-q', '-u', 'origin', 'HEAD');
+    git('add', '.');
+    git('commit', '-qm', 'tests');
+    const committed = run();
+    assert.deepEqual(repeated(committed), repeated(added));
+    assert.match(committed.stdout, /^- git status: nothing differs from the last commit\.$/m);
+
+    // A file renamed: one file, under its new name, and not its old name beside it.
+    git('mv', 'README.md', 'GUIDE.md');
+    const renamed = run();
+    assert.match(renamed.stdout, /^- GUIDE\.md is changed and its other version, GUIDE\.zh-CN\.md, is not\.$/m);
+    assert.match(renamed.stdout, /^- git status: 1 file is changed or new\./m);
+    assert.doesNotMatch(renamed.stdout, /Changed again after/);
+
+    // Staged, then changed again: named, since a commit would take the staged version, which no step ran.
+    write('tests/e2e/a.spec.cjs', A_SPEC.replace('/#two', '/#3'));
+    git('add', 'tests/e2e/a.spec.cjs');
+    write('tests/e2e/a.spec.cjs', A_SPEC.replace('/#two', '/#2'));
+    const restaged = run();
+    assert.match(restaged.stdout, /^- Changed again after `git add`, so a commit would take a version that these steps did not run\. Stage again:\n {4}tests\/e2e\/a\.spec\.cjs$/m);
+    assert.match(restaged.stdout, /^- git status: 2 files are changed or new\./m);
+    assert.doesNotMatch(restaged.stdout, /The strip changed/);
+
+    // A part with a step by hand, changed since the last push: named while it is not pushed, committed or not.
+    write('site/js/ui-strip.js', '// the strip\n');
+    assert.match(run().stdout, /^- The strip changed: measure the cost of moving the mouse across the cells, at pixel ratio 1 and at 2\.$/m);
+    git('add', '.');
+    git('commit', '-qm', 'the strip');
+    assert.match(run().stdout, /^- The strip changed: /m);
+    git('push', '-q');
+    assert.doesNotMatch(run().stdout, /The strip changed/);
+  } finally {
+    remove();
+  }
+});
+
+test('before-push itself, where git and the license tool are not installed, says so: the license step has failed, and no browser test is called unchanged', { skip: noPlayground }, () => {
+  const { root, run, remove } = playground();
+  try {
+    const bare = run(['--keep-going'], { PATH: join(root, 'empty') });
+    assert.equal(bare.status, 1);
+    assert.deepEqual(bare.ran, EVERY_STEP.filter((step) => step !== 'licenses lint'));
+    assert.match(bare.stderr, /^The REUSE tool was not found\. Install it once: pipx install reuse$/m);
+    assert.deepEqual(bare.steps.filter((step) => !step.endsWith(': passed')), ['licenses: failed', 'new and changed browser tests, many times over: not needed']);
+    assert.match(bare.stdout, /^not needed new and changed browser tests, many times over: git could not tell which browser tests changed$/m);
+    assert.match(bare.stdout, /^- git status: git could not list what changed\.$/m);
+    assert.match(bare.stdout, /\nNot ready to push\. Failed: licenses\.\n$/);
+  } finally {
+    remove();
+  }
+});
+
+// In the project of its own too: were the option ever let through, this test would start stand-ins, not the project's
+// own steps (every browser test, the mutants, the pictures) from inside `npm test`.
+test('before-push itself runs nothing when given an option it does not know', { skip: noPlayground }, () => {
+  const { run, remove } = playground();
+  try {
+    const refused = run(['--keep-going', '--force']);
+    assert.equal(refused.status, 1);
+    assert.equal(refused.stdout, '');
+    assert.equal(refused.stderr, 'Unknown option --force: the options are --keep-going and --videos.\n');
+    assert.deepEqual(refused.ran, []);
+  } finally {
+    remove();
+  }
 });

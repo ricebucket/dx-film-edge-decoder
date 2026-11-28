@@ -808,6 +808,42 @@ test('a row\'s source, name, DX number, tags and status are read out apart, and 
   expect(await result.ariaSnapshot()).toMatch(/BFD\s*,\s*Fujicolor 200\s*,\s*discontinued\s*,\s*Made by/);
 });
 
+test('in contrast themes the dot after a row\'s source letters has as much room on each side as the row\'s other dots: the row\'s own gap', async ({ page }) => {
+  await page.emulateMedia({ forcedColors: 'active' });
+  await page.goto('/?dx=96-12/14A');
+  await page.locator('#finder-q').fill('kodak gold 200');
+  await page.locator('#cassette-code').fill('106253');
+  await page.locator('#cassette-code').press('Enter');
+  await expect(page.locator('.finder__item').first()).toBeVisible();
+  await expect(page.locator('.cassette__result .match').first()).toBeVisible();
+  // Each dot of each row that shows: the room to the piece before it and to the piece after it, measured at once.
+  // Only dots whose neighbors stand on its line: a narrow screen wraps a row at a dot.
+  const rooms = await page.locator('#result .match, #finder-ui .match, .cassette__result .match').evaluateAll((items) => items.filter((li) => li.getClientRects().length).flatMap((li) => {
+    const shown = (el, step) => { let at = el[step]; while (at && at.classList.contains('visually-hidden')) at = at[step]; return at; };
+    return [...li.querySelectorAll('.row-dot')].map((dot) => {
+      const box = dot.getBoundingClientRect();
+      const before = [...shown(dot, 'previousElementSibling').getClientRects()].pop();
+      const after = shown(dot, 'nextElementSibling').getClientRects()[0];
+      const level = (rect) => rect.top < box.bottom && rect.bottom > box.top;
+      return {
+        first: dot.parentElement.classList.contains('match__title'),
+        gap: parseFloat(getComputedStyle(dot.closest('.match__body, .match')).columnGap),
+        before: level(before) ? box.left - before.right : null,
+        after: level(after) ? after.left - box.right : null,
+      };
+    });
+  }));
+  const first = rooms.filter((dot) => dot.first);
+  expect(first.length).toBeGreaterThan(10);
+  // The dot after the letters never ends a line: the name's first word stands against it.
+  expect(first.filter((dot) => dot.before === null || dot.after === null)).toEqual([]);
+  const others = rooms.filter((dot) => !dot.first && dot.before !== null && dot.after !== null);
+  expect(others.length).toBeGreaterThan(0);
+  const off = (dot) => Math.abs(dot.before - dot.gap) > 0.5 || Math.abs(dot.after - dot.gap) > 0.5;
+  expect(others.filter(off)).toEqual([]);
+  expect(first.filter(off)).toEqual([]);
+});
+
 test('a one-bar correction names the film picked to show the code, as the result does once it is used', async ({ page }) => {
   const title = page.locator('#result-title');
   const fix = (cell) => page.locator('#result .fix').filter({ has: page.locator('.fix__cell').getByText(cell, { exact: true }) });

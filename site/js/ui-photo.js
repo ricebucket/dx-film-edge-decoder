@@ -454,7 +454,44 @@
         ctx.restore();
       }
       if (result && result.found) drawGrid(ctx, k, dpr);
+      else if (result && result.stray) drawRefused(ctx, k, dpr);
       if (corner) drawCorner(ctx, corner, k, dpr);
+    }
+
+    /**
+     * A code that was not given for a bar where none belongs: a frame around
+     * its two rows, so that it can be told from the copies beside it, and a
+     * bold outline on each cell of the lower row that has such a bar. In a
+     * red that stands out on orange, gray and black film, over a dark line.
+     */
+    function drawRefused(ctx, k, dpr) {
+      const r = result;
+      const cx = r.regionWidth / 2;
+      const trackH = Math.abs(r.dataY - r.clockY);
+      const outline = (x, y, w, hh, width) => {
+        for (const [color, more] of [['rgba(0, 0, 0, 0.55)', 1.5 * dpr], ['#ff5470', 0]]) {
+          ctx.strokeStyle = color;
+          ctx.lineWidth = width + more;
+          ctx.strokeRect((r.offset.x + x) * k, (r.offset.y + y) * k, w * k, hh * k);
+        }
+      };
+      ctx.save();
+      ctx.lineJoin = 'round';
+      // The frame holds both rows over the code's whole length: the rows rise
+      // or fall by r.slope per pixel, as in drawGrid and startBox.
+      const w = r.cells * r.unit;
+      const tilt = (Math.abs(r.slope) * w) / 2;
+      const middle = (r.x0 + w / 2 - cx) * r.slope;
+      const top = Math.min(r.clockY, r.dataY) + middle - trackH * 0.62 - tilt;
+      const bottom = Math.max(r.clockY, r.dataY) + middle + trackH * 0.62 + tilt;
+      outline(r.x0, top, w, bottom - top, Math.max(1.5, 1.6 * dpr));
+      for (const cell of r.stray) {
+        // A cell's place from the left: read right to left, cell 1 is the last.
+        const x = r.x0 + (r.reversed ? r.cells - cell : cell - 1) * r.unit;
+        const y = r.dataY + (x + r.unit / 2 - cx) * r.slope;
+        outline(x, y - trackH * 0.38, r.unit, trackH * 0.76, Math.max(2, 2.4 * dpr));
+      }
+      ctx.restore();
     }
 
     /** The first corner of a box made by clicks: a white dot with a dark ring. */

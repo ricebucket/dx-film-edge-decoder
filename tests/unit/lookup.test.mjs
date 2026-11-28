@@ -18,7 +18,7 @@ const rankedNames = (rows) => createLookup.ranked(rows, (e) => createLookup.scor
 // A tiny hand-made dataset, so ranking and edge cases don't depend on the real tables.
 const fixture = {
   source: {},
-  sensitizers: [{ label: 'Acme', name: 'Acme Film Co.' }, { label: 'Zed', name: 'Zed GmbH', aka: 'ZED Photo' }],
+  sensitizers: [{ label: 'Acme', name: 'Acme Film Co.' }, { label: 'Zed', name: 'Zed GmbH' }],
   part1: Array.from({ length: 128 }, (_, n) => (n === 5 ? [0, 0, ''] : n === 6 ? [1, 1, ''] : [-1, 0, n === 7 ? 'Old.' : ''])),
   // Each row starts with its record ID.
   products: [
@@ -119,7 +119,8 @@ describe('lookup with a fixture', () => {
     const found = names(lookup.search('acme'));
     assert.deepEqual(found.slice(0, 2), ['ACME Chrome 100', 'ACME Color 200']);
     assert.ok(found.includes('Shop Brand 200 #cheap'), 'matches the "original film" field');
-    assert.deepEqual(names(lookup.search('zed photo')), ['Zed Pan']);
+    // A registry film is found by its maker's name in the list too.
+    assert.deepEqual(names(lookup.search('zed gmbh')), ['Zed Pan']);
     assert.deepEqual(lookup.search('   '), []);
   });
 
@@ -168,7 +169,11 @@ describe('lookup with the real tables', () => {
     const portra = names(lookup.search('portra'));
     assert.match(portra[0], /PORTRA/);
     assert.ok(portra.findIndex((n) => /Portrait/i.test(n)) > portra.findIndex((n) => /PORTRA\b/.test(n)));
-    assert.ok(lookup.search('ilford delta').length > 0, 'ILFORD resolves through the sensitizer alias');
+    // The I3A list never says ILFORD (the maker's name there is Harman Technologies), so with the rows as the sources
+    // give them the name finds the database's films.
+    const ilford = lookup.search('ilford');
+    assert.ok(ilford.length > 50);
+    assert.deepEqual([...new Set(ilford.map((m) => m.entry.id.split('-')[0]))], ['bfd']);
   });
 
   test('a DX number or a cassette number finds a film only where its text has it: they have lookups of their own', () => {

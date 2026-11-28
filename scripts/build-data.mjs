@@ -53,10 +53,6 @@ async function source(path) {
   return record;
 }
 
-// Harman Technologies Ltd makes ILFORD Photo films; Wikipedia's "DX number"
-// article lists Part 1 numbers 105-110 under "Ilford Photo".
-const ALSO_KNOWN_AS = { 'Harman Technologies': 'ILFORD Photo' };
-
 // The edition the page's texts name too ("in production in 2008",
 // "discontinued by 2008" …): for a newer one, search site/ for 2008 as well.
 const I3A_SOURCE = {
@@ -127,7 +123,8 @@ export async function buildData() {
   const sensitizers = labels.map((label) => {
     const name = fullNameByLabel.get(label);
     if (!name) throw new Error(`No product section for assignee ${label}`);
-    return ALSO_KNOWN_AS[label] ? { label, name, aka: ALSO_KNOWN_AS[label] } : { label, name };
+    // A maker has the two names the list gives it, and no other.
+    return { label, name };
   });
   const sensitizerIndex = (label) => labels.indexOf(label);
   const indexByFullName = (name) => labels.findIndex((l) => fullNameByLabel.get(l) === name);

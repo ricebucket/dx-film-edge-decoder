@@ -41,6 +41,11 @@
     let refs = null;
     let focusCell = null;
     let stroke = null;
+    // The last cell that can be changed, while it is the cell just typed with
+    // 1 or 0: focus had no cell to move on to and stayed on it, so Backspace
+    // takes that key back. Another key that the strip takes, a press on a
+    // cell, focus leaving the strip or a change from outside ends it.
+    let typedLast = null;
     let hovered = null; // the cell under the mouse, for the ruler
     // The latest input wins on the ruler: the mouse moving gives it to the
     // mouse; any key in the strip, Tab into it or a finger, to the cell they
@@ -224,6 +229,7 @@
         if (e.pointerType === 'touch' && touches.size > 1) return;
         const btn = cellButton(e.target);
         if (!btn || e.button !== 0) return;
+        typedLast = null;
         const cellNo = Number(btn.dataset.cell);
         if (e.pointerType === 'touch') {
           // Toggled when the finger lifts; until then the cell shows what that
@@ -312,6 +318,7 @@
         // Focus gone elsewhere on the page ends the mouse's; gone with the
         // window, it comes back as it was.
         if (!track.contains(e.relatedTarget) && document.hasFocus()) track.classList.remove('is-clicked');
+        if (!track.contains(e.relatedTarget)) typedLast = null;
         setTimeout(showHere);
       });
 
@@ -348,23 +355,30 @@
         else if (['1', '0', 'Backspace', 'Delete'].includes(e.key)) {
           e.preventDefault();
           // Typing goes in reading order from cell 7, right after the start
-          // pattern, as the hint says: on a mirrored strip, to the left.
+          // pattern: on a mirrored strip, to the left.
           const previous = state.cells;
           if (e.key === 'Backspace') {
             // Step back, then clear: like correcting typed text.
             const back = editable[pos - 1];
-            if (back !== undefined) {
+            // Right after the last cell was typed there was no step on: its
+            // own key is taken back, and focus stays.
+            if (typedLast === cellNo) setCell(cellNo, false);
+            else if (back !== undefined) {
               setCell(back, false);
               moveFocus(back);
             }
+            typedLast = null;
           } else {
             setCell(cellNo, e.key === '1');
+            // A 1 or 0 in the last cell has no cell to move on to (typedLast).
+            typedLast = e.key !== 'Delete' && editable[pos + 1] === undefined ? cellNo : null;
             if (e.key !== 'Delete' && editable[pos + 1] !== undefined) moveFocus(editable[pos + 1]);
           }
           if (previous !== state.cells) emit(true, previous);
           return;
         } else return;
         e.preventDefault();
+        typedLast = null;
         if (target !== undefined && target !== null) moveFocus(target);
       });
     }
@@ -425,8 +439,11 @@
 
     function render(next) {
       // A change from outside (undo, a loaded code, a layout switch) ends any
-      // drag in progress, so it cannot later record cells of another layout.
-      if (stroke && (!refs || refs.format !== next.format || next.cells !== state.cells)) {
+      // drag in progress, so it cannot later record cells of another layout,
+      // and the last cell is no longer the one just typed.
+      const outside = !refs || refs.format !== next.format || next.cells !== state.cells;
+      if (outside) typedLast = null;
+      if (stroke && outside) {
         if (stroke.btn) stroke.btn.classList.remove('is-pressing');
         stroke = null;
       }
