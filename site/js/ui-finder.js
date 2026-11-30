@@ -19,13 +19,13 @@
    * Search results ({ entry }) with the community rows that differ only by
    * cassette number as one, where the first of them comes: with the cassette
    * numbers (`cassettes`) and record IDs (`ids`) of all, as ui.collate gives
-   * a film in the other lists.
+   * a film in the other lists. So for the custom films' lines.
    */
   function distinct(matches) {
     const seen = new Map();
     return matches.filter((match) => {
       const e = match.entry;
-      if (e.source !== 'community') return true;
+      if (e.source === 'i3a') return true;
       // Rows without a DX number are listed by cassette number, so that tells them apart.
       const key = `${e.part1 === null ? e.full : ''}:${ui.communityKey(e)}`;
       const first = seen.get(key);
@@ -76,7 +76,7 @@
     // A row as in every list of films (ui.filmItem), with the film's maker, as no lead names it,
     // and why a film has no code to draw. Its "Show barcode" takes the frame typed above.
     function resultItem({ entry, cassettes, ids }) {
-      const film = entry.source === 'community' ? Object.assign({}, entry, { cassettes, ids }) : entry;
+      const film = entry.source === 'i3a' ? entry : Object.assign({}, entry, { cassettes, ids });
       const row = ui.filmItem(film, entry.source, {
         dx: true,
         maker: true,
@@ -414,8 +414,9 @@
         else lead = t('Part 1 = {part1} is assigned to {maker}.', part1);
         blocks.push(h('p', { class: 'result__lead' }, lead));
       }
-      // The films of both sources together, each with its source, ranked by
-      // the lookup's scoreOf, each row on its own, in up to three lists.
+      // The films of every source together, each with
+      // its source, ranked by the lookup's scoreOf, each row on its own, in
+      // up to three lists.
       // First, matching exactly: the registry's record of this number, or its
       // films for the DX number, and the database's rows with exactly this
       // number; then, marked as fuzzy matches, those that share only some
@@ -423,7 +424,10 @@
       // the database's rows where only the roll length differs. Second, the
       // database's rows with the same middle four digits; third, the other
       // films recorded with these four digits as their DX number, which their
-      // rows mark. The database's rows as recorded, each with its own DX
+      // rows mark. A custom film goes by its own cassette number as a
+      // database row does, and one without a cassette number is listed for
+      // its DX number as a registry film is. The database's rows as
+      // recorded, each with its own DX
       // number and, where it has a code to draw, a button for it; each film
       // once, in the first list it comes in: rows of it in a later one only
       // add their cassette numbers to it, as rows that differ only by
@@ -443,9 +447,11 @@
       const showRow = (e, button) => onShow({ part1: e.part1, part2: e.part2, frame: 1, half: false }, { kind: 'cassette', name: p.digits, ids: e.ids || [e.id], button });
       const item = ({ film, source, related }) => ui.filmItem(film, source, { related: related ? p.extractText : null, cassette: p.digits, dx: true, onShow: showRow });
       // All three lists before any is drawn: a later one can add cassette numbers to a film in an earlier one.
+      const custom = hit.custom;
       const [near, similar, loose] = [
-        [...rows(a ? hit.augmented : hit.dx ? hit.dx.products : [], 10), ...rows(hit.exact, 10), ...rows(hit.augmentedRelated, 7), ...rows(hit.sameFirstFive, 7)],
-        rows(hit.sameMiddle, 6),
+        [...rows(a ? hit.augmented : hit.dx ? hit.dx.products : [], 10), ...rows(custom.withoutCassette, 10), ...rows(hit.exact, 10), ...rows(custom.exact, 10),
+          ...rows(hit.augmentedRelated, 7), ...rows(hit.sameFirstFive, 7), ...rows(custom.sameFirstFive, 7)],
+        [...rows(hit.sameMiddle, 6), ...rows(custom.sameMiddle, 6)],
         rows(hit.recordedOnly, 5),
       ].map(films);
       // The first list shows, and never folds; the others fold under their titles.
@@ -472,7 +478,7 @@
       const link = dx && lookup.byDx(dx.part1, dx.part2).community.length ? ui.bfdLink(dx.part1, dx.part2) : null;
       if (link) blocks.push(link, h('p', { class: 'fineprint' }, t('The site has pictures of the films') + i18n.punctuation().period));
       if (!near.length && !similar.length && !loose.length) {
-        blocks.push(h('p', { class: 'fineprint' }, t('Not found in either the 2008 I3A registry or The Big Film Database.')));
+        blocks.push(h('p', { class: 'fineprint' }, t('Not found in any source.')));
       }
       out.replaceChildren(facts, ...blocks);
     }

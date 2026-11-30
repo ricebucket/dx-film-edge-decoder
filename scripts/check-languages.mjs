@@ -36,7 +36,7 @@ const require = createRequire(import.meta.url);
 const { normalize } = require('../site/js/i18n.js');
 
 // Files whose text is not interface text: the language layer itself and the generated data.
-const SKIP = new Set(['i18n.js', 'dx-data.js', 'dx-data-community.js', 'dx-index.js']);
+const SKIP = new Set(['i18n.js', 'dx-data.js', 'dx-data-community.js', 'dx-index.js', 'dx-data-custom.js']);
 const PLURAL_FORMS = new Set(['zero', 'one', 'two', 'few', 'many', 'other']);
 const STRING = String.raw`'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"|\`(?:[^\`\\$]|\\.)*\``;
 

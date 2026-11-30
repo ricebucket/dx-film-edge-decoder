@@ -36,6 +36,9 @@ texts. Each file has a single license.
   in its header and is licensed under CC BY-SA 4.0. **`site/js/dx-index.js`**,
   generated from both, carries the same attribution and is licensed under
   CC BY-SA 4.0 too.
+- **`data/custom/`** holds the custom films: additions supplied to this tool,
+  edited by hand. **`site/js/dx-data-custom.js`** is generated from it. Both
+  are licensed under the GNU General Public License v3.0.
 - **`tests/unit/zint-vectors.mjs`** holds 11 bit strings from the Zint barcode
   library's test file for this format (`backend/tests/test_dxfilmedge.c`,
   copyright 2024–2025 Antoine Mérino), with that copyright notice, and is
@@ -75,6 +78,7 @@ texts. Each file has a single license.
 - International Imaging Industry Association, *DX Codes for 135-Size Film*, February 2008 — PDF linked from Aurélien Lawley's article, <https://aurelien.lawley.com.au/pdf/I3A_DX_codes.pdf> (archived copy: <https://web.archive.org/web/20221222115315/https://aurelien.lawley.com.au/pdf/I3A_DX_codes.pdf>); also viewable at <https://www.yumpu.com/it/document/view/3454560/dx-codes-for-135-size-film-international-imaging-industry-association>
 - The Big Film Database (dxdatabase) by Dxdatabase — <https://github.com/dxdatabase/Open-source-film-database>, website <https://industrieplus.net/dxdatabase/>, help page <https://industrieplus.net/dxdatabase/help.html>
 - The (Modified) Big Film Database by Antoine Mérino — <https://thebigfilmdatabase.merinorus.com>; its search by DX number, for DX 96-12: <https://thebigfilmdatabase.merinorus.com/search?dx_number=96-12>
+- The custom films of this project — [`data/custom/films.csv`](../data/custom/films.csv), each film as its line there gives it
 - Patton, Travis & McPherson (Eastman Kodak), US patent 5,761,558, *Expanded film cartridge bar code*, 1998 — <https://patents.google.com/patent/US5761558A/en>
 - Eastman Kodak Company, *KODAK PROFESSIONAL BW400CN Film*, technical data F-4036, January 2004 — copy at <https://125px.com/docs/film/kodak/f4036-BW400CN.pdf>
 - Wikimedia Commons, *DX-Codierung asb PICT3739.JPG* by Agon S. Buchholz, 2004 — <https://commons.wikimedia.org/wiki/File:DX-Codierung_asb_PICT3739.JPG>

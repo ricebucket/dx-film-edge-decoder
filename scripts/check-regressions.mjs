@@ -28,6 +28,9 @@
 // Needs Playwright with Chromium, installed outside this repository; see
 // scripts/run-e2e.mjs. The snapshots change with the film data: update them
 // after `npm run build:data` on new data (data/README.md has the steps).
+// Not with the custom films, though: the page is played without the
+// repository's, and with the tests' own (tests/fixtures/custom-films.csv) in
+// the states marked `custom`, so that a film added changes no snapshot.
 
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -36,10 +39,14 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { loadPlaywright } from './lib/playwright.mjs';
 import { lookupSnapshot } from './lib/lookup-snapshot.mjs';
+import { readCustomFilms } from './lib/custom-films.mjs';
+import { customFile } from './build-data.mjs';
 import { isMain } from './lib/main.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SNAPSHOTS = join(ROOT, 'tests', 'regressions');
+// The page's file of custom films, as the build writes it: for no film, and for the tests' own.
+const CUSTOM = { none: customFile([]), films: customFile(readCustomFilms(readFileSync(join(ROOT, 'tests', 'fixtures', 'custom-films.csv'), 'utf8'))) };
 
 // Chromium only: Safari's engine has its turn in the browser tests.
 const SCREENS = [
@@ -131,6 +138,11 @@ const STATES = [
   { name: 'the code list: a Part 1 number chosen in the table', steps: (page) => page.locator('.num-chip[data-part1="109"]').click() },
   { name: 'the code list: a manufacturer and a status', steps: async (page) => { await page.locator('#ref-maker').selectOption({ index: 3 }); await page.locator('#ref-status').selectOption('gone'); } },
   { name: 'the code list: nothing matches', steps: async (page) => { await page.locator('#ref-maker').selectOption({ index: 7 }); await page.locator('#ref-status').selectOption('live'); } },
+  // With the tests' own custom films.
+  { name: 'a custom film beside the other sources’ films', query: '?dx=79-15/23', custom: true },
+  { name: 'custom films where no other source has a film', query: '?dx=126-3/1', custom: true },
+  { name: 'Find a film: a custom film', steps: find('custom'), custom: true },
+  { name: 'a cassette number of a custom film', steps: cassette('012794'), custom: true },
   { name: 'printed: a code', query: '?dx=79-15/23', print: true },
   { name: 'printed: a photo’s code', steps: useSample, print: true },
 ];
@@ -333,6 +345,7 @@ async function collect(site, { full = false } = {}) {
               reducedMotion: 'reduce',
               deviceScaleFactor: 1,
             });
+            await context.route('**/js/dx-data-custom.js', (route) => route.fulfill({ contentType: 'text/javascript; charset=utf-8', body: state.custom ? CUSTOM.films : CUSTOM.none }));
             const page = await context.newPage();
             const errors = [];
             page.on('pageerror', (err) => errors.push(err.message));
@@ -342,6 +355,9 @@ async function collect(site, { full = false } = {}) {
               await page.goto(`${index}${state.query || ''}${state.query ? '&' : '?'}lang=${lang}`);
               // The code list is built once the page is idle.
               await page.waitForFunction(() => document.querySelector('#reference-ui .assign-table') && !document.documentElement.hasAttribute('data-i18n-pending'));
+              // A state that is given no custom films has none: the repository's would make the snapshots change with every film added.
+              const leaked = state.custom ? 0 : await page.evaluate(() => (globalThis.DX.customData ? globalThis.DX.customData.rows.length : 0));
+              if (leaked) throw new Error(`the page has ${leaked} custom films, where none were given to it`);
               if (state.steps) await state.steps(page);
               if (state.print) await page.emulateMedia({ media: 'print' });
               // The mouse is still where the last step clicked. A page that scrolls then brings something

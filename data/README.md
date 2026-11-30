@@ -1,14 +1,16 @@
 # Data
 
-The film tables behind the decoder, compiled into two of the files the web page
-loads: `site/js/dx-data.js` from the I3A list and `site/js/dx-data-community.js`
-from The Big Film Database. They are separate because the two datasets have
-different licenses. The page also loads `site/js/dx-index.js`, made from both,
-for its lookups by DX number and by cassette number.
+The film tables behind the decoder, compiled into three of the files the web
+page loads: `site/js/dx-data.js` from the I3A list,
+`site/js/dx-data-community.js` from The Big Film Database and
+`site/js/dx-data-custom.js` from the [custom films](#custom--custom-films),
+supplied to this tool. The first two are separate because their datasets have
+different licenses. The page also loads `site/js/dx-index.js`, made from the
+first two, for its lookups by DX number and by cassette number.
 
 | Command | What it does |
 |---|---|
-| `npm run build:data` | rebuilds the three files from the CSV files here (`npm test` fails if they are out of date) |
+| `npm run build:data` | rebuilds the four files from the CSV files here (`npm test` fails if they are out of date) |
 | `npm run update:community-data` | re-downloads the snapshot of The Big Film Database recorded in `source.json`; add `-- --latest` for the newest |
 | `npm run stats:community-data` | prints the figures about the snapshot that [research/04](../research/04-community-database.md) quotes |
 | `python3 scripts/extract-i3a-pdf.py <pdf> data/i3a-2008` | re-transcribes the I3A list from a copy of its PDF (needs PyMuPDF) |
@@ -67,16 +69,80 @@ names, and the rows are compacted to arrays.
 The data-quality findings are described in
 [research/04](../research/04-community-database.md).
 
+## `custom/` – custom films
+
+`films.csv` lists the custom films: additions supplied to this tool. The page
+marks each with a C and lists it ahead of the other sources' films. The file
+is edited by hand, as text, and its opening comment says in short what follows
+here. Nothing is added to the other sources' files.
+
+A line is a film: its cells separated by commas, in the order of the header
+line. A line that starts with `#` is a comment and an empty line is skipped:
+neither is built into the page.
+
+| Column | Meaning |
+|---|---|
+| `part1`, `part2` | the two parts of the DX number, 1 to 127 and 0 to 15 (79 and 15 for DX 79-15): both, or neither |
+| `name` | the film's name |
+| `maker` | its manufacturer |
+| `cassette` | its six-digit cassette number, whose middle four digits are the DX number (16 × Part 1 + Part 2) |
+| `note` | a note, shown after "Notes:" |
+| `status` | `on the market`, `possibly discontinued` or `discontinued` |
+| `from`, `to` | the years it was made from and to, free text |
+| `country`, `distributor` | free text |
+
+Required are `name` and the DX number, written either as `part1` and `part2`
+or as `cassette`. Every other cell may stay empty, and the empty cells at the
+end of a line may be left out with their commas. A cell with a comma in it
+goes in double quotes.
+
+The build refuses a line it cannot use and names it, as in
+`films.csv line 31: no name`: a line without a name or without a DX number,
+`part1` without `part2`, a number outside its range, a cassette number that is
+not six digits or whose middle four digits give another DX number, a status
+other than the three, more cells than the header has, or the same film twice.
+It guesses and corrects nothing. Two lines that differ only by their cassette
+number are one film with two cassette numbers.
+
 ## Record IDs and versions
 
 Each row has a record ID: `bfd-` with the row's `ID` in
 `big-film-database/film_database_dx.csv`, and `i3a-` with the row's place in
 `products.csv` (`i3a-a` in `augmented-cassette-codes.csv`), not counting the
 header: `i3a-137` is on line 138. The update script keeps a database row's ID
-while the row is unchanged, and never gives an ID to another row. The three
-files `npm run build:data` writes share one version: publish them together.
+while the row is unchanged, and never gives an ID to another row. A custom
+film has `c-` with its place among the films of `custom/films.csv`, not
+counting comments: `c-3` is the third film there. A film added in the middle,
+or removed, renumbers the films after it, so a new film goes at the end.
+
+The first three files `npm run build:data` writes share one version: publish
+them together. The file of custom films has none: no index refers to its
+films, so it changes without the others.
 
 ## Updating the data
+
+### Adding a custom film
+
+1. Add a line to `custom/films.csv`, at the end: in an editor here, or with
+   the pencil on the file's page on github.com, pulling that commit afterward.
+2. Rebuild the page's file and run the tests:
+
+   ```sh
+   npm run build:data
+   npm test
+   ```
+
+   The build names a line it cannot use. `npm test` fails while
+   `site/js/dx-data-custom.js` is out of date, on GitHub too: a commit that
+   changes `films.csv` alone fails GitHub's tests, and nothing is published
+   until the built file follows.
+3. Commit both files and push.
+
+The tests and the snapshots have films of their own
+(`tests/fixtures/custom-films.csv`), so a film added here changes none of
+them. One browser test loads this file's films, and checks only that each can
+be found. The screenshots and videos show the page as it is: `npm run media`
+makes them again if a film added shows in one.
 
 ### When The Big Film Database changes
 

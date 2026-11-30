@@ -1,0 +1,19 @@
+# The tests' own custom films, in the format of data/custom/films.csv. The
+# browser tests and the snapshots load them in place of the repository's
+# (tests/e2e/helpers.cjs, scripts/check-regressions.mjs), so that a film added
+# there cannot fail a test. Their names are made up; their DX numbers are
+# chosen for what the other sources hold under them.
+part1,part2,name,maker,cassette,note,status,from,to,country,distributor
+
+# DX 79-15, beside a registry film and database rows: every cell filled.
+79,15,Custom Pan 400,Custom Works,012794,"hand-coated, in small batches",on the market,2021,,Nowhere,Custom Shop
+# The same film in another length: only the cassette number differs.
+79,15,Custom Pan 400,Custom Works,012793,"hand-coated, in small batches",on the market,2021,,Nowhere,Custom Shop
+# Another film there, whose cassette number shares only the middle four digits.
+79,15,Custom Pan 400 Bulk,,512795
+# DX 12-13, beside database rows alone: its DX number left to its cassette number.
+,,Custom Color 100,,102054
+# DX 126-3, which no other source lists: a name in another script, and a line that ends early.
+126,3,自定义彩色 200
+# A second film with that number, no longer made.
+126,3,Custom Chrome 64,Custom Works,,,discontinued,1990,1995

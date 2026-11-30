@@ -1,4 +1,6 @@
 const { expect } = require('@playwright/test');
+const { readFileSync } = require('node:fs');
+const { join } = require('node:path');
 const { deflateSync, inflateSync } = require('node:zlib');
 
 /** Fail the test on any console error or uncaught exception. */
@@ -13,6 +15,18 @@ function watchConsole(page) {
     const left = problems.filter((p) => !expected.some((pattern) => pattern.test(p)));
     expect(left, left.join('\n')).toEqual([]);
   };
+}
+
+/**
+ * The tests' own custom films (tests/fixtures/custom-films.csv), for the
+ * pages this page opens from now on: built into the page's file as the build
+ * builds the repository's, which the test server leaves out
+ * (playwright.config.cjs), so that a film added there cannot fail a test.
+ */
+async function useCustomFilms(page) {
+  const [{ customFile }, { readCustomFilms }] = await Promise.all([import('../../scripts/build-data.mjs'), import('../../scripts/lib/custom-films.mjs')]);
+  const body = customFile(readCustomFilms(readFileSync(join(__dirname, '..', 'fixtures', 'custom-films.csv'), 'utf8')));
+  await page.route('**/js/dx-data-custom.js', (route) => route.fulfill({ contentType: 'text/javascript; charset=utf-8', body }));
 }
 
 const dataCell = (page, n) => page.locator(`#strip .track--data [data-cell="${n}"]`);
@@ -149,4 +163,4 @@ function decodePng(png) {
   return { width, height, data: rgba };
 }
 
-module.exports = { watchConsole, dataCell, browserLanguages, setCells, sideOverflow, encodePng, decodePng };
+module.exports = { watchConsole, useCustomFilms, dataCell, browserLanguages, setCells, sideOverflow, encodePng, decodePng };

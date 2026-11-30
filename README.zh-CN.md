@@ -42,8 +42,9 @@
 
 - 国际影像行业协会（I3A）的 **2008 年DX码登记表**，这是可以免费获取的最新官方列表（[research/03](research/03-dx-numbers-and-registry.zh-CN.md)）。
 - **[The Big Film Database](https://github.com/dxdatabase/Open-source-film-database)**，一个社区数据库，也收录了 2008 年以来推出的胶片和贴牌胶片（[research/04](research/04-community-database.zh-CN.md)）。如果该数据库中有某个DX码下的胶片，解码器还会链接到 [Antoine Mérino 的修改版](https://thebigfilmdatabase.merinorus.com)数据库中的这个DX码，那里有这些胶卷的图片。
+- 提供给本工具的**自定义胶片**，在页面上标为 **C**。
 
-页面上列出的每种胶片都注明了它出自哪个来源。任何编码都不会被赋予两个来源都没有记载的含义：未知编码会报告为未知，同时给出其第 1 部分编号所属的感光厂。
+页面上列出的每种胶片都注明了它出自哪个来源。任何编码都不会被赋予这些来源都没有记载的含义：未知编码会报告为未知，同时给出其第 1 部分编号所属的感光厂。
 
 ## 运行与开发
 
@@ -67,6 +68,7 @@ scripts/              数据提取与构建、图示、截图、
 tests/unit/           单元测试（node:test）
 tests/e2e/            浏览器和无障碍测试（Playwright、axe-core）
 tests/regressions/    页面和查询所显示内容的快照
+tests/fixtures/       测试自带的自定义胶片
 tests/mutants.mjs     故意改坏一处的代码，以及此时必须失败的测试
 .github/workflows/    测试和 GitHub Pages 部署
 tsconfig.json,

@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const { watchConsole, dataCell, setCells, sideOverflow } = require('./helpers.cjs');
+const { watchConsole, useCustomFilms, dataCell, setCells, sideOverflow } = require('./helpers.cjs');
 
 let checkConsole;
 test.beforeEach(async ({ page }) => {
@@ -159,7 +159,7 @@ test('under a DX number, the rows whose cassette number gives it but that record
   await expect(page.locator('#result-title')).toHaveText('Unregistered DX number');
   await expect(page.locator('#result .match--community .pill--near')).toHaveText('Fuzzy match');
   // Its tag says it is not this number: no line says that nothing was found.
-  await expect(page.locator('#result')).not.toContainText('Not found in either');
+  await expect(page.locator('#result')).not.toContainText('Not found in any source');
   await expect(page.locator('#result').getByRole('link', { name: /on The Big Film Database/ })).toHaveCount(0);
 });
 
@@ -236,7 +236,7 @@ test('a cassette number finds the films recorded with its DX number under a cass
   await expect(row.locator('.match__cassette')).toHaveText('Cassette number 017765');
   await expect(row.locator('mark')).toHaveText(['105-3']);
   await expect(row.locator('.match__dx mark')).toHaveCount(1);
-  await expect(out).not.toContainText('Not found in either');
+  await expect(out).not.toContainText('Not found in any source');
 });
 
 test('the cassette helper says when a Part 1 is for APS film, as the result does', async ({ page }) => {
@@ -620,7 +620,7 @@ test('the cassette helper lists each film once, with all its cassette numbers, s
   expect(twice).toEqual([]);
 });
 
-test('the cassette helper lists the films of both sources together, each saying its source', async ({ page }) => {
+test('the cassette helper lists the films of the registry and the database together, each saying its source', async ({ page }) => {
   const out = page.locator('.cassette__result');
   await page.locator('#cassette-code').fill('012794');
   await page.getByRole('button', { name: 'Look up' }).click();
@@ -698,17 +698,19 @@ test('a film’s source stands before its name as three letters, whose tip is th
 });
 
 test('“How the DX edge code works” says what the letters of a film’s source stand for, in each language', async ({ page }) => {
+  // With the tests' own custom films, which a result marks beside the other sources' films.
+  await useCustomFilms(page);
   for (const [lang, heading] of [['en', 'Where the film names come from'], ['zh-CN', '胶片名称的来源']]) {
-    await page.goto(`/?dx=96-12/1&lang=${lang}`);
-    // A result with films of both sources: the letters its rows show, and the full names their tips give.
+    await page.goto(`/?dx=79-15/1&lang=${lang}`);
+    // A result with films of all three sources: the letters its rows show, and the full names their tips give.
     const tags = page.locator('#result .source-tag');
     await expect(tags.first()).toBeVisible();
     const shown = await tags.evaluateAll((all) => [...new Map(all.map((tag) => [tag.textContent, tag.title])).entries()]);
-    expect(shown.length, lang).toBe(2);
-    // The section names the same letters, each with that full name.
+    expect(shown.map(([letters]) => letters).sort(), lang).toEqual(['BFD', 'C', 'I3A']);
+    // The section names the same letters, each with that full name, in whatever case its sentence has it ("a custom addition").
     const about = page.locator('#how h3', { hasText: heading }).locator('+ p');
     expect((await about.locator('strong').allTextContents()).sort(), lang).toEqual(shown.map(([letters]) => letters).sort());
-    for (const [, name] of shown) await expect(about, lang).toContainText(name);
+    for (const [, name] of shown) await expect(about, lang).toContainText(name, { ignoreCase: true });
   }
 });
 
@@ -1041,7 +1043,7 @@ test('the cassette helper adds the cassette numbers of a film\'s rows in its las
   const shown = await page.evaluate(({ data, community, index }) => {
     const host = document.createElement('div');
     document.body.append(host);
-    window.DX.ui.createCassette(host, { lookup: window.DX.createLookup(data, community, index), onShow() {} }).lookup('000810');
+    window.DX.ui.createCassette(host, { lookup: window.DX.createLookup(data, community, index, window.DX.customData), onShow() {} }).lookup('000810');
     return [...host.querySelectorAll('details')].map((list) => [list.querySelector('summary').textContent, ...[...list.querySelectorAll('.match__cassette')].map((c) => c.textContent)]);
   }, { data, community, index: buildIndex(data, community) });
   expect(shown).toEqual([['1 film has the same middle four digits', 'Cassette numbers 100810, 000823']]);
@@ -1053,8 +1055,8 @@ test('under every DX number, the result lists the fuzzy matches after the films 
   // 3, records 87-3; Foma Fomapan 200 Retro Limited records 87-6, with a note
   // and no cassette number.
   const { wrong, mixed } = await page.evaluate(() => {
-    const { codec, ui, createLookup, data, communityData, index } = window.DX;
-    const lookup = createLookup(data, communityData, index);
+    const { codec, ui, createLookup, data, communityData, index, customData } = window.DX;
+    const lookup = createLookup(data, communityData, index, customData);
     const host = document.createElement('div');
     const out = { wrong: [], mixed: 0 };
     for (let n = 16; n < 2048; n++) {
@@ -1264,8 +1266,8 @@ test('Find a film reads letters of another script typed against digits as a word
   };
   // A name the database also gives in such letters, with a number right after them: whichever row has one now.
   const name = await page.evaluate(() => {
-    const { createLookup, data, communityData, index } = window.DX;
-    for (const film of createLookup(data, communityData, index).community) {
+    const { createLookup, data, communityData, index, customData } = window.DX;
+    for (const film of createLookup(data, communityData, index, customData).community) {
       const m = /([^\P{L}a-zA-Z\u00c0-\u024f]{2,})(\d{2,})/u.exec(film.name);
       if (m) return { letters: m[1], digits: m[2] };
     }

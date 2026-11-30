@@ -3,7 +3,10 @@
 // mark that changes when the films or their order change. The searches are the
 // names in the data, their words, and forms people type. It is kept in
 // tests/regressions/lookups.txt (scripts/check-regressions.mjs), and a unit
-// test compares it with the lookups as they are.
+// test compares it with the lookups as they are. It is of the registry and
+// the database alone: the custom films, which change with every film added,
+// are left out (tests/unit/custom.test.mjs tests their lookups on films of
+// its own).
 
 import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
@@ -23,7 +26,7 @@ const mark = (ids) => createHash('sha1').update(ids.join(',')).digest('hex').sli
 export function lookupSnapshot(site) {
   const require = createRequire(join(resolve(site), 'js', 'noop.js'));
   const createLookup = require('./dx-lookup.js');
-  const lookup = createLookup(require('./dx-data.js'), require('./dx-data-community.js'), require('./dx-index.js'));
+  const lookup = createLookup(require('./dx-data.js'), require('./dx-data-community.js'), require('./dx-index.js'), { build: createLookup.BUILD || '', rows: [] });
   const rows = [...lookup.products, ...lookup.augmented, ...lookup.community];
 
   const queries = new Set(TYPED);

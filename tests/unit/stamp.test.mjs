@@ -10,7 +10,7 @@ import { stampBuild } from '../../scripts/stamp-build.mjs';
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const SITE = join(ROOT, 'site');
-const DATA = ['dx-data.js', 'dx-data-community.js', 'dx-index.js'];
+const DATA = ['dx-data.js', 'dx-data-community.js', 'dx-index.js', 'dx-data-custom.js'];
 
 /**
  * A copy of site/ in a temporary folder, removed after `use`. The project's
@@ -46,7 +46,7 @@ function readerBuilds(dir) {
 }
 
 describe('publishing (scripts/stamp-build.mjs)', () => {
-  test('the repository keeps the build empty in the code and the three data files, which match so', () => {
+  test('the repository keeps the build empty in the code and the four data files, which match so', () => {
     const { createLookup, data } = files(SITE);
     assert.equal(createLookup.BUILD, '');
     for (const file of data) assert.equal(file.build, '');
@@ -83,7 +83,7 @@ describe('publishing (scripts/stamp-build.mjs)', () => {
       const unstamped = files(SITE);
       assert.throws(() => stamped.createLookup(...unstamped.data), /another deploy/);
       assert.throws(() => unstamped.createLookup(...stamped.data), /another deploy/);
-      for (let n = 0; n < 3; n++) {
+      for (let n = 0; n < DATA.length; n++) {
         const mixed = stamped.data.map((file, k) => (k === n ? unstamped.data[k] : file));
         assert.throws(() => stamped.createLookup(...mixed), /another deploy/, DATA[n]);
       }

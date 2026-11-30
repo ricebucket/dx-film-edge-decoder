@@ -101,7 +101,8 @@ it stays that way.
 - **The codec, or the labels of the diagrams:** run `npm run figures` (part of
   `npm run media`). `npm test` fails while a diagram is out of date.
 - **The film data:** follow
-  [data/README.md](data/README.md#updating-the-data).
+  [data/README.md](data/README.md#updating-the-data), to add a custom film
+  too.
 - **A new language:** follow the [README](README.md#languages), then run
   `npm run check:regressions -- --update`, which writes a snapshot for it.
 - **The GitHub workflow:** `npm test` checks which tests it names. The workflow

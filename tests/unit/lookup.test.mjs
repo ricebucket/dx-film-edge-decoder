@@ -10,8 +10,10 @@ const realCommunity = require('../../site/js/dx-data-community.js');
 const realIndex = require('../../site/js/dx-index.js');
 
 const names = (matches) => matches.map((m) => m.entry.name);
-// Fixtures as the build writes them: the two tables and their index.
-const built = (data, community) => [data, community, buildIndex(data, community)];
+// The page without custom films: tests/unit/custom.test.mjs tests those, on films of its own.
+const NO_CUSTOM = { build: '', rows: [] };
+// Fixtures as the build writes them: the two tables and their index, and no custom films.
+const built = (data, community) => [data, community, buildIndex(data, community), NO_CUSTOM];
 // The index lists rows by record number; the page ranks them when it shows them.
 const rankedNames = (rows) => createLookup.ranked(rows, (e) => createLookup.scoreOf(e)).map((e) => e.name);
 
@@ -49,10 +51,13 @@ const communityFixture = {
 describe('lookup with a fixture', () => {
   const lookup = createLookup(...built(fixture, communityFixture));
 
-  test('needs all three files: without one, it stops with an error that names them', () => {
-    assert.throws(() => createLookup(fixture, undefined, buildIndex(fixture, communityFixture)), /dx-data-community\.js/);
-    assert.throws(() => createLookup(fixture, communityFixture), /dx-index\.js/);
-    assert.throws(() => createLookup(undefined, communityFixture, buildIndex(fixture, communityFixture)), /dx-data\.js/);
+  test('needs all four files: without one, it stops with an error that names them', () => {
+    const all = built(fixture, communityFixture);
+    for (const n of [0, 1, 2, 3]) {
+      assert.throws(() => createLookup(...all.map((file, k) => (k === n ? undefined : file))),
+        /^Error: The film data did not load: the page needs dx-data\.js, dx-data-community\.js, dx-index\.js and dx-data-custom\.js\.$/, String(n));
+    }
+    assert.doesNotThrow(() => createLookup(...all));
   });
 
   test('byDx combines I3A products, the community entries that record the number, and those only related by their cassette number', () => {
@@ -149,7 +154,7 @@ describe('lookup with a fixture', () => {
 });
 
 describe('lookup with the real tables', () => {
-  const lookup = createLookup(realData, realCommunity, realIndex);
+  const lookup = createLookup(realData, realCommunity, realIndex, NO_CUSTOM);
 
   test('decodes well-known DX numbers', () => {
     const bw = lookup.byDx(79, 15);
@@ -580,7 +585,7 @@ describe('search, by how well each film matches', () => {
 
 // Each index over its whole input space, against the rows read directly.
 describe('the indexes, swept', () => {
-  const lookup = createLookup(realData, realCommunity, realIndex);
+  const lookup = createLookup(realData, realCommunity, realIndex, NO_CUSTOM);
   const { middleOf } = createLookup;
   // As the index stores them: ranked by their own score, by name where scores are equal.
   const inOrder = (rows) => assert.deepEqual(rows.map((e) => e.id), createLookup.ranked(rows, (e) => createLookup.scoreOf(e)).map((e) => e.id));
@@ -590,21 +595,23 @@ describe('the indexes, swept', () => {
     // A build's version is in all three; one kept from another build has another.
     const other = (file) => ({ ...file, version: '0000000000000000' });
     for (const files of [[other(realData), realCommunity, realIndex], [realData, other(realCommunity), realIndex], [realData, realCommunity, other(realIndex)]]) {
-      assert.throws(() => createLookup(...files), /different builds/);
+      assert.throws(() => createLookup(...files, NO_CUSTOM), /different builds/);
     }
     // Or none at all, from before there were versions, in any one of them.
     assert.match(realIndex.version, /^[0-9a-f]{16}$/);
     const unversioned = ({ version, ...rest }) => rest;
     for (const [n, name] of ['dx-data.js', 'dx-data-community.js', 'dx-index.js'].entries()) {
       const files = [realData, realCommunity, realIndex].map((f, k) => (k === n ? unversioned(f) : f));
-      assert.throws(() => createLookup(...files), /different builds/, name);
+      assert.throws(() => createLookup(...files, NO_CUSTOM), /different builds/, name);
     }
-    // Or files of another deploy than this dx-lookup.js, in any one of them (tests/unit/stamp.test.mjs stamps whole copies).
-    for (const n of [0, 1, 2]) {
-      const files = [realData, realCommunity, realIndex].map((f, k) => (k === n ? { ...f, build: '0123456789ab' } : f));
+    // Or files of another deploy than this dx-lookup.js, in any one of them (tests/unit/stamp.test.mjs stamps whole copies):
+    // the custom films too, which have a build and no version.
+    for (const n of [0, 1, 2, 3]) {
+      const files = [realData, realCommunity, realIndex, NO_CUSTOM].map((f, k) => (k === n ? { ...f, build: '0123456789ab' } : f));
       assert.throws(() => createLookup(...files), /another deploy than dx-lookup\.js/, String(n));
     }
-    assert.doesNotThrow(() => createLookup(realData, realCommunity, realIndex));
+    assert.doesNotThrow(() => createLookup(realData, realCommunity, realIndex, NO_CUSTOM));
+    assert.doesNotThrow(() => createLookup(realData, realCommunity, realIndex, { ...NO_CUSTOM, version: '0000000000000000' }));
   });
 
   test('the rows are the sources\' own, unchanged by any lookup', () => {

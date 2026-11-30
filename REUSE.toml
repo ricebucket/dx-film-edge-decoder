@@ -6,7 +6,9 @@
 version = 1
 
 # Everything not matched below, including the transcription of the I3A list in
-# data/i3a-2008/ and the page's copy of it in site/js/dx-data.js.
+# data/i3a-2008/ and the page's copy of it in site/js/dx-data.js, and the
+# custom films in data/custom/ with the page's copy of them in
+# site/js/dx-data-custom.js.
 [[annotations]]
 path = "**"
 precedence = "override"

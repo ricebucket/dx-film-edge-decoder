@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { test, expect } = require('@playwright/test');
 const { AxeBuilder } = require('@axe-core/playwright');
-const { watchConsole, browserLanguages } = require('./helpers.cjs');
+const { watchConsole, browserLanguages, useCustomFilms } = require('./helpers.cjs');
 const { fullScanRuns } = require('./on-github.cjs');
 
 const WCAG = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
@@ -119,6 +119,22 @@ for (const lang of LANGUAGES) {
         await expect(page.locator('html')).not.toHaveAttribute('data-i18n-pending', /.*/);
       });
     }
+
+    test(`axe finds no WCAG A or AA problems in lists with custom films (${lang}, ${colorScheme})`, async ({ page }) => {
+      await browserLanguages(page, [lang]);
+      await page.emulateMedia({ colorScheme });
+      await useCustomFilms(page);
+      // A result with the custom films' mark beside the other sources', the same in Find a film and in the cassette lookup.
+      await page.goto('/?dx=79-15/23');
+      await expect(page.locator('html')).toHaveAttribute('lang', lang);
+      await expect(page.locator('#result .source-tag--custom').first()).toBeVisible();
+      await page.locator('#finder-q').fill('custom');
+      await expect(page.locator('.finder__item .source-tag--custom').first()).toBeVisible();
+      await page.locator('#cassette-code').fill('012794');
+      await page.locator('#cassette-code').press('Enter');
+      await expect(page.locator('.cassette__result .source-tag--custom').first()).toBeVisible();
+      expect(await problems(page, ['#result', '#finder', '#cassette'])).toEqual([]);
+    });
 
     test(`axe finds no WCAG A or AA problems on the sources page (${lang}, ${colorScheme})`, async ({ page }) => {
       await page.emulateMedia({ colorScheme });

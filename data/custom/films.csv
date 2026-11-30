@@ -1,0 +1,32 @@
+# Custom films: additions supplied to this tool. The page marks each with a
+# C. `npm run build:data` builds this file into site/js/dx-data-custom.js,
+# and data/README.md has the steps.
+#
+# One film to a line, its cells in the order of the header line under this
+# comment. A line that starts with # is a comment: it is not built into the
+# page.
+#
+# Required in every line: name, and the film's DX number, written either as
+# part1 and part2 or as cassette, whose middle four digits give it.
+# Every other cell may stay empty, and the empty cells at the end of a line
+# may be left out with their commas.
+#
+#   part1        Part 1 of the DX number, 1 to 127 (79 for DX 79-15)
+#   part2        Part 2 of the DX number, 0 to 15 (15 for DX 79-15)
+#   name         the film's name
+#   maker        its manufacturer
+#   cassette     its six-digit cassette number
+#   note         a note, shown after "Notes:"
+#   status       on the market, possibly discontinued or discontinued
+#   from, to     the years it was made from and to
+#   country      the country it was made in
+#   distributor  who sold it
+#
+# A cell with a comma in it goes in double quotes: "Fuji, Japan".
+# A new film goes at the end: an address names a film by its place among the
+# films here.
+part1,part2,name,maker,cassette,note,status,from,to,country,distributor
+# Two examples of a film's line, with real films. The first leaves out its
+# last two cells, country and distributor; the second has every cell.
+# 79,15,KODAK Professional BW400CN Film,Eastman Kodak Company,212794,Chromogenic film,discontinued,2004,2014
+# 8,1,Rossmann Farbbilder HR200,Fujifilm,001294,Fujicolor Superia,discontinued,2007,2015,Japan,Rossmann

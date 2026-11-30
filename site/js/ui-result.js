@@ -45,16 +45,21 @@
     }[value] || value;
   }
 
-  /** Everything filmItem shows of a database row, except the cassette number: rows alike in this look like one film. */
+  /**
+   * Everything filmItem shows of a database row or of a custom film, except
+   * the cassette number: rows alike in this look like one film. Its source
+   * comes first: a custom film is never one with a database row.
+   */
   function communityKey(e) {
-    return JSON.stringify([e.extract, e.name, e.manufacturer, e.original, e.reliability, e.country, e.from, e.to, e.distributor, e.availability]);
+    return JSON.stringify([e.source, e.extract, e.name, e.manufacturer, e.original, e.reliability, e.country, e.from, e.to, e.distributor, e.availability]);
   }
 
   /**
    * Ranked rows ({ e, related }) as the films a list shows, in their order:
    * the database's rows that differ only by cassette number (communityKey)
    * go together, where the first of them comes, with the record IDs (`ids`)
-   * and cassette numbers of all; a registry row stays a film of its own. As
+   * and cassette numbers of all, and so do the custom films' lines; a
+   * registry row stays a film of its own. As
    * [{ film, source, related, picked }]: `related` as for its first row, and
    * `picked` if the record ID of any of its rows is in `chosen`.
    */
@@ -73,7 +78,7 @@
         if (e.full && !known.film.cassettes.includes(e.full)) known.film.cassettes.push(e.full);
         known.picked = known.picked || picked;
       } else {
-        const film = { film: Object.assign({}, e, { ids: [e.id], cassettes: e.full ? [e.full] : [] }), source: 'community', related, picked };
+        const film = { film: Object.assign({}, e, { ids: [e.id], cassettes: e.full ? [e.full] : [] }), source: e.source, related, picked };
         groups.set(communityKey(e), film);
         films.push(film);
       }
@@ -125,12 +130,14 @@
   }
 
   /**
-   * Which source an entry comes from, said before its name: the films of both
-   * are in one list. Three letters, the same in every language, whose tip is
-   * the source's full name; The Big Film Database's is English on every page.
+   * Which source an entry comes from, said before its name: the films of all
+   * are in one list. Three letters for a source, and C for a custom film, the
+   * same in every language, whose tip is the full name; The Big Film
+   * Database's is English on every page.
    */
   function sourceTag(source) {
     if (source === 'i3a') return h('abbr', { class: 'source-tag source-tag--i3a', title: t('International Imaging Industry Association') }, 'I3A');
+    if (source === 'custom') return h('abbr', { class: 'source-tag source-tag--custom', title: t('Custom addition, supplied to this tool') }, 'C');
     return h('abbr', { class: 'source-tag source-tag--community', title: 'The Big Film Database', lang: i18n.current === 'en' ? null : 'en' }, 'BFD');
   }
 
@@ -174,9 +181,10 @@
   /**
    * One film in any list of films: the result's, Find a film's and the
    * cassette helper's. `film` is a registry film, one of the registry's
-   * augmented cassette numbers (`code`), or a row of The Big Film Database
-   * (`cassettes`: rows that differ only by cassette number come as one), and
-   * `kind` says which source ('i3a' or 'community'). Its short pieces come
+   * augmented cassette numbers (`code`), a row of The Big Film Database
+   * (`cassettes`: rows that differ only by cassette number come as one), or
+   * a custom film, which has a database row's fields; `kind` says which
+   * ('i3a', 'community' or 'custom'). Its short pieces come
    * first (separated): its source and name, DX number, "Fuzzy match", then
    * its status; then what its source records. Options:
    * - `dx`: its DX number shown;
@@ -218,7 +226,7 @@
     // How sure the database is about the note, after it: the database rates
     // only its notes, and shows the value nowhere else.
     const certainty = (...text) => h('span', { class: 'certainty', title: t('How sure the database is about this (0 = low, 4 = high)') }, ...text);
-    const notes = kind === 'community' && film.original
+    const notes = kind !== 'i3a' && film.original
       ? h('span', { class: 'match__original' }, ...i18n.parts('Notes: {notes}', { notes: source(film.original) }),
         film.reliability !== null ? certainty(p.space, t('(certainty {n}/4)', { n: film.reliability })) : null)
       : null;
@@ -229,7 +237,7 @@
       ? h('span', { class: 'match__recorded' }, ...i18n.parts('Recorded DX number: {digits}', { digits: markRecorded ? h('mark', { class: 'shared' }, four(film.extract)) : four(film.extract) }))
       : null;
     const numbers = cassettes.length ? i18n.plural(cassettes.length, 'Cassette number {numbers}', 'Cassette numbers {numbers}', { numbers: cassettes.join(p.list) }) : null;
-    const showable = (registry && !film.wildcard) || (kind === 'community' && edge);
+    const showable = (registry && !film.wildcard) || (kind !== 'i3a' && edge);
     let button = null;
     if (options.onShow && showable) button = showButton(film, options);
     else if (options.onShow && options.explain) button = h('button', { type: 'button', class: 'tool', disabled: true }, t('No full code'));
@@ -260,7 +268,7 @@
       // Said in the row, where touch and keyboard users see it too.
       why ? h('span', { class: 'match__why' }, why + p.period) : null,
     ]);
-    const row = `match match--${kind === 'i3a' ? 'i3a' : 'community'}`;
+    const row = `match match--${kind}`;
     if (!button) return h('li', { class: row }, body);
     return h('li', { class: `${row} match--action` }, h('div', { class: 'match__body' }, body), button);
   }
@@ -279,8 +287,9 @@
   /**
    * The films a DX number's entries name, ranked in one list by the lookup's
    * scoreOf, each row on its own, whatever else is listed: picked if its
-   * record ID is in `picked`; matching exactly if the registry lists it for
-   * this number or a database row records it, and only by digits if its
+   * record ID is in `picked`; matching exactly if it is a custom film with
+   * this number, the registry lists it for this number or a database row
+   * records it, and only by digits if its
    * cassette number gives the number but it records another one or none.
    * Then the rows of one film go together, where its best row comes
    * (collate).
@@ -289,6 +298,7 @@
     const { ranked, scoreOf } = root.DX.createLookup;
     const chosen = new Set(picked || []);
     const rows = [
+      ...info.custom.map((e) => ({ e, related: false, match: 10 })),
       ...info.products.map((e) => ({ e, related: false, match: 10 })),
       ...info.community.map((e) => ({ e, related: false, match: 10 })),
       ...info.related.map((e) => ({ e, related: true, match: 5 })),
@@ -468,8 +478,9 @@
 
   /**
    * The film a DX number's entries name, at the top of their ranking
-   * (rankFilms): those picked to show its code, or else every registry
-   * product, or else the database's first; null for none. The result's
+   * (rankFilms): those picked to show its code, or else every custom film,
+   * or else every registry product, or else the database's first; null for
+   * none. The result's
    * heading, its one-bar corrections and the photo reader say it so.
    * `ranked`: their ranking, where it is made already.
    */
@@ -477,7 +488,7 @@
     const films = ranked.filter((f) => !f.related);
     if (!films.length) return null;
     const [first] = films;
-    const top = first.picked ? films.filter((f) => f.picked) : first.source === 'i3a' ? films.filter((f) => f.source === 'i3a') : [first];
+    const top = first.picked ? films.filter((f) => f.picked) : first.source === 'community' ? [first] : films.filter((f) => f.source === first.source);
     return top.map((f) => f.film.name).join(' / ');
   }
 
@@ -494,11 +505,12 @@
     return d.valid ? title : t('As copied: {title}', { title });
   }
 
-  /** The lines under the heading, which depend on the DX number alone: whose Part 1 it is, and where its films come from. */
+  /** The lines under the heading, which depend on the DX number alone: whose Part 1 it is, and that no list has a film for it. */
   function linesOf(d, info) {
     const s = info.part1Info.sensitizer;
     const products = info.products;
     const community = info.community;
+    const custom = info.custom;
     const lines = [];
     const part1 = { part1: d.part1, maker: sensitizerName(s), dx: d.dxNumber };
     if (s) {
@@ -509,11 +521,9 @@
       lines.push(h('p', { class: 'result__lead' }, t('Part 1 = {part1} was not assigned to any manufacturer in the 2008 registry.', part1),
         info.part1Info.previously ? [i18n.punctuation().space, i18n.parts('History: {history}', { history: source(info.part1Info.previously) })] : ''));
     }
-    if (!products.length && community.length) {
-      lines.push(h('p', { class: 'fineprint' }, t('Not in the 2008 registry; the name comes from the community database.')));
-    }
-    if (!products.length && !community.length && !info.related.length) {
-      lines.push(h('p', { class: 'fineprint' }, t('Not found in either the 2008 I3A registry or The Big Film Database.')));
+    // No line says where the heading's name comes from: the mark of each film in the list says it.
+    if (!products.length && !community.length && !info.related.length && !custom.length) {
+      lines.push(h('p', { class: 'fineprint' }, t('Not found in any source.')));
     }
     return lines;
   }

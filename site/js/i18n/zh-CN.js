@@ -387,10 +387,8 @@
       "在 2008 年登记表中，第 1 部分 = {part1} 没有分配给任何感光厂。",
     "History: {history}":
       "历史：{history}",
-    "Not in the 2008 registry; the name comes from the community database.":
-      "不在 2008 年登记表中；名称来自社区数据库。",
-    "Not found in either the 2008 I3A registry or The Big Film Database.":
-      "在 2008 年 I3A 登记表和 The Big Film Database 中都没有找到。",
+    "Not found in any source.":
+      "各来源均未收录。",
     "Part 1 = {part1}, Part 2 = {part2}":
       "第 1 部分 = {part1}，第 2 部分 = {part2}",
     "Half-frame (A) position":
@@ -453,6 +451,8 @@
       "无完整编码",
     "International Imaging Industry Association":
       "国际影像行业协会",
+    "Custom addition, supplied to this tool":
+      "提供给本工具的自定义胶片",
     "Kodak’s “augmented” cassette number (ISO 1007, Annex A.4), outside the normal DX range.":
       "柯达的“增补”暗盒条码（augmented，ISO 1007 附录 A.4），超出常规DX范围。",
     "Look up DX {dx} on The Big Film Database":
@@ -681,8 +681,8 @@
       "从时钟道的宽标记开始读。胶片方向正确时（通常是从光亮的片基面看），印的数字正常可读，宽标记在左边；从另一面看，一切都是镜像的。在反转片上，条在黑色的片边上显示为透明。条码每半个画幅重复一次，所以如果某根条看不清，可以看下一个条码。",
     "Where the film names come from":
       "胶片名称的来源",
-    "Each film in a list is marked with its source. <strong>I3A</strong> is the 2008 DX registry of the International Imaging Industry Association, the most recent official list that is freely available. <strong>BFD</strong> is The Big Film Database, a community database that also covers films introduced since 2008 and rebranded films.":
-      "列表中的每种胶片都标有来源。<strong>I3A</strong> 是国际影像行业协会的 2008 年DX码登记表，这是可以免费获取的最新官方列表。<strong>BFD</strong> 是 The Big Film Database，一个社区数据库，也收录了 2008 年以来推出的胶片和贴牌胶片。",
+    "Each film in a list is marked with its source. <strong>I3A</strong> is the 2008 DX registry of the International Imaging Industry Association, the most recent official list that is freely available. <strong>BFD</strong> is The Big Film Database, a community database that also covers films introduced since 2008 and rebranded films. <strong>C</strong> is a custom addition, supplied to this tool.":
+      "列表中的每种胶片都标有来源。<strong>I3A</strong> 是国际影像行业协会的 2008 年DX码登记表，这是可以免费获取的最新官方列表。<strong>BFD</strong> 是 The Big Film Database，一个社区数据库，也收录了 2008 年以来推出的胶片和贴牌胶片。<strong>C</strong> 是提供给本工具的自定义胶片。",
     "What the code does not say":
       "编码无法说明的信息",
     "The DX number names a product. The product name usually includes the speed, but not always. Many films are also sold under several names, and the edge code is exposed by the factory that made the film, so one code can belong to a whole family of rebranded films.":
@@ -693,7 +693,7 @@
       "在国际影像行业协会（I3A）登记的第 1 部分编号和产品，发表于 <cite>DX Codes for 135-Size Film</cite>（2008 年 2 月）。选择一个第 1 部分编号即可筛选列表。",
 
     // the footer
-    "Film data: I3A registry (2008) and <a href=\"sources.html#community-credit\">The Big Film Database</a> (CC BY-SA 4.0). Code: <a href=\"https://github.com/ricebucket/dx-film-edge-decoder\">GPL-3.0 on GitHub</a>. <a href=\"sources.html\">Sources and credits</a>":
-      "胶片数据：I3A 登记表（2008）和 <a href=\"sources.html#community-credit\">The Big Film Database</a>（CC BY-SA 4.0）。代码：<a href=\"https://github.com/ricebucket/dx-film-edge-decoder\">GPL-3.0，托管在 GitHub</a>。<a href=\"sources.html\">来源与致谢</a>",
+    "Film data: I3A registry (2008), <a href=\"sources.html#community-credit\">The Big Film Database</a> (CC BY-SA 4.0) and custom additions. Code: <a href=\"https://github.com/ricebucket/dx-film-edge-decoder\">GPL-3.0 on GitHub</a>. <a href=\"sources.html\">Sources and credits</a>":
+      "胶片数据：I3A 登记表（2008）、<a href=\"sources.html#community-credit\">The Big Film Database</a>（CC BY-SA 4.0）和自定义胶片。代码：<a href=\"https://github.com/ricebucket/dx-film-edge-decoder\">GPL-3.0，托管在 GitHub</a>。<a href=\"sources.html\">来源与致谢</a>",
   },
 });

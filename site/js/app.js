@@ -4,7 +4,7 @@
   const DX = globalThis.DX;
   const { codec, ui, i18n } = DX;
   const t = i18n.t;
-  const lookup = DX.createLookup(DX.data, DX.communityData, DX.index);
+  const lookup = DX.createLookup(DX.data, DX.communityData, DX.index, DX.customData);
   const $ = (id) => document.getElementById(id);
 
   // Examples are documented codes: Wikipedia's sample (and a real BW400CN
@@ -92,8 +92,8 @@
 
   function codeFromUrl() {
     const params = new URLSearchParams(location.search);
-    // The films picked to show the code (&film=i3a-141,bfd-1096), by record ID.
-    const picked = (params.get('film') || '').split(',').filter((id) => /^(?:i3a-a?|bfd-)\d+$/.test(id));
+    // The films picked to show the code (&film=i3a-141,bfd-1096), by record ID; a custom film's is c-3.
+    const picked = (params.get('film') || '').split(',').filter((id) => /^(?:i3a-a?|bfd-|c-)\d+$/.test(id));
     const dx = params.get('dx');
     if (dx) {
       const [num, frameText] = dx.split('/');

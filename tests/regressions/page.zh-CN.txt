@@ -196,7 +196,7 @@ X / XA 62 空 / 条 S
 阅读方向与胶片类型
 从时钟道的宽标记开始读。胶片方向正确时（通常是从光亮的片基面看），印的数字正常可读，宽标记在左边；从另一面看，一切都是镜像的。在反转片上，条在黑色的片边上显示为透明。条码每半个画幅重复一次，所以如果某根条看不清，可以看下一个条码。
 胶片名称的来源
-列表中的每种胶片都标有来源。I3A 是国际影像行业协会的 2008 年DX码登记表，这是可以免费获取的最新官方列表。BFD 是 The Big Film Database，一个社区数据库，也收录了 2008 年以来推出的胶片和贴牌胶片。
+列表中的每种胶片都标有来源。I3A 是国际影像行业协会的 2008 年DX码登记表，这是可以免费获取的最新官方列表。BFD 是 The Big Film Database，一个社区数据库，也收录了 2008 年以来推出的胶片和贴牌胶片。C 是提供给本工具的自定义胶片。
 编码无法说明的信息
 DX码代表一种产品。产品名称通常带有感光度，但并非总是如此。很多胶片还以多个名称销售，而潜影条码由生产胶片的工厂曝光，所以一个条码可能对应一整组贴牌胶片。
 @title 所有胶片都相同
@@ -1325,7 +1325,7 @@ Shanghai General Photo 显示
 @aria-label 显示 ORWOPAN 125 的条码
 @aria-label 显示 ORWOPAN 400 的条码
 --- footer
-胶片数据：I3A 登记表（2008）和 The Big Film Database（CC BY-SA 4.0）。代码：GPL-3.0，托管在 GitHub。来源与致谢
+胶片数据：I3A 登记表（2008）、The Big Film Database（CC BY-SA 4.0）和自定义胶片。代码：GPL-3.0，托管在 GitHub。来源与致谢
 --- elsewhere
 跳到解码器
 I3A 登记的DX码列表
@@ -1671,7 +1671,6 @@ P
 显示示例
 Fujicolor Super HGV100 Asia
 第 1 部分 = 12 分配给了 FUJIFILM Corporation。
-不在 2008 年登记表中；名称来自社区数据库。
 BFD
 ，
 Fujicolor Super HGV100 Asia
@@ -1838,7 +1837,6 @@ result lists: 4 films
 填写结果：Kodak ULTRA MAX 400 Film GC400
 编码还没有通过检查，所以改正读错的条之后，这里可能会变。
 第 1 部分 = 95 分配给了 Eastman Kodak Company。
-不在 2008 年登记表中；名称来自社区数据库。
 BFD
 ，
 Kodak ULTRA MAX 400 Film GC400
@@ -1930,7 +1928,6 @@ result lists: 1 films
 填写结果：Kodak ULTRA MAX 400 Film GC400
 编码还没有通过检查，所以改正读错的条之后，这里可能会变。
 第 1 部分 = 95 分配给了 Eastman Kodak Company。
-不在 2008 年登记表中；名称来自社区数据库。
 BFD
 ，
 Kodak ULTRA MAX 400 Film GC400
@@ -1969,7 +1966,7 @@ result lists: 1 films
 显示示例
 未登记的DX码
 在 2008 年登记表中，第 1 部分 = 0 没有分配给任何感光厂。
-在 2008 年 I3A 登记表和 The Big Film Database 中都没有找到。
+各来源均未收录。
 DX码
 0-0
 第 1 部分 = 0，第 2 部分 = 0
@@ -2944,7 +2941,7 @@ cassette helper lists: 1 films
 +14	末位数字 4
 +15	36 张
 +16	第 1 部分 = 25 分配给了 KONICA MINOLTA PHOTO IMAGING, INC.
-+17	在 2008 年 I3A 登记表和 The Big Film Database 中都没有找到。
++17	各来源均未收录。
 --- facts
 focus: #cassette-code
 
@@ -3699,6 +3696,215 @@ DX 产品 感光厂 状态
 --- facts
 code list: 6 / all / live: 0 rows
 
+=== desktop / a custom film beside the other sources’ films
+--- strip: as in "desktop / empty", but
++8	23
+-8	0
++11	79
+-11	0
++13	15
+-13	0
++15	23
+-15	0
+--- result
+有效的DX编码
+显示示例
+Custom Pan 400 / Custom Pan 400 Bulk
+第 1 部分 = 79 分配给了 Eastman Kodak Company。
+C
+，
+Custom Pan 400
+，
+在售
+，
+由 Custom Works 生产，2021 至今，Nowhere，经销商 Custom Shop。
+备注：hand-coated, in small batches
+暗盒编号 012794、012793
+C
+，
+Custom Pan 400 Bulk
+，
+暗盒编号 512795
+I3A
+，
+KODAK Professional BW400CN Film
+，
+2008 年仍在生产
+BFD
+，
+Kodak Professional BW400CN Film
+，
+停产
+，
+2004 至 2014。
+备注：Chromogenic film
+暗盒编号 212794、312794、412794
+在 The Big Film Database 上查看DX 79-15
+（在新标签页中打开）
+该网站有这些胶卷的图片。由社区维护。
+DX码
+79-15
+第 1 部分 = 79，第 2 部分 = 15
+片边印的画幅号
+23
+全画幅位置；半画幅计数 46。
+暗盒编号
+?
+1279
+?
+通常是这种胶片暗盒条码中间的四位数字。首位数字由制造厂自行安排，末位表示可拍摄张数。
+原始字段
+@title 提供给本工具的自定义胶片
+@title 提供给本工具的自定义胶片
+@title 国际影像行业协会
+@title The Big Film Database
+--- facts
+address: ?dx=79-15/23&lang=zh-CN
+bars, data track: 1010101001111011110101110010101
+result lists: 4 films
+
+=== desktop / custom films where no other source has a film
+--- strip: as in "desktop / empty", but
++8	1
+-8	0
++11	126
+-11	0
++13	3
+-13	0
++15	1
+-15	0
+--- result
+有效的DX编码
+显示示例
+Custom Chrome 64 / 自定义彩色 200
+在 2008 年登记表中，第 1 部分 = 126 没有分配给任何感光厂。
+C
+，
+Custom Chrome 64
+，
+停产
+，
+由 Custom Works 生产，1990 至 1995。
+C
+，
+自定义彩色 200
+DX码
+126-3
+第 1 部分 = 126，第 2 部分 = 3
+片边印的画幅号
+1
+全画幅位置；半画幅计数 2。
+暗盒编号
+?
+2019
+?
+通常是这种胶片暗盒条码中间的四位数字。首位数字由制造厂自行安排，末位表示可拍摄张数。
+原始字段
+@title 提供给本工具的自定义胶片
+@title 提供给本工具的自定义胶片
+--- facts
+address: ?dx=126-3/1&lang=zh-CN
+bars, data track: 1010101111110000110000010010101
+result lists: 2 films
+
+=== desktop / Find a film: a custom film
+--- Find a film: as in "desktop / empty", but
++6	找到 4 种胶片。
++7	C
++8	，
++9	Custom Chrome 64
++10	，
++11	DX 126-3
++12	，
++13	停产
++14	，
++15	由 Custom Works 生产，1990 至 1995。
++16	显示条码
++17	C
++18	，
++19	Custom Color 100
++20	，
++21	DX 12-13
++22	，
++23	暗盒编号 102054
++24	显示条码
++25	C
++26	，
++27	Custom Pan 400
++28	，
++29	DX 79-15
++30	，
++31	在售
++32	，
++33	由 Custom Works 生产，2021 至今，Nowhere，经销商 Custom Shop。
++34	备注：hand-coated, in small batches
++35	暗盒编号 012794、012793
++36	显示条码
++37	C
++38	，
++39	Custom Pan 400 Bulk
++40	，
++41	DX 79-15
++42	，
++43	暗盒编号 512795
++44	显示条码
+-6	至少输入两个字符。
++51	@title 提供给本工具的自定义胶片
++52	@aria-label 显示条码：Custom Chrome 64
++53	@title 提供给本工具的自定义胶片
++54	@aria-label 显示条码：Custom Color 100
++55	@title 提供给本工具的自定义胶片
++56	@aria-label 显示条码：Custom Pan 400
++57	@title 提供给本工具的自定义胶片
++58	@aria-label 显示条码：Custom Pan 400 Bulk
+--- facts
+focus: #finder-q
+Find a film lists: 4 films
+
+=== desktop / a cassette number of a custom film
+--- cassette: as in "desktop / empty", but
++6	结果在下方。
++8	首位数字
++9	0
++10	供制造厂自行安排；不用时为 0。
++11	DX码
++12	79-15
++13	1279 = 16 × 79 + 15
++14	末位数字 4
++15	36 张
++16	第 1 部分 = 79 分配给了 Eastman Kodak Company。
++17	C
++18	，
++19	Custom Pan 400
++20	，
++21	DX 79-15
++22	，
++23	在售
++24	，
++25	由 Custom Works 生产，2021 至今，Nowhere，经销商 Custom Shop。
++26	备注：hand-coated, in small batches
++27	暗盒编号 012794、012793
++28	显示条码
++29	I3A
++30	，
++31	KODAK Professional BW400CN Film
++32	，
++33	DX 79-15
++34	，
++35	2008 年仍在生产
++36	显示条码
++37	有 2 种胶片的中间四位数字相同
++38	在 The Big Film Database 上查看DX 79-15
++39	（在新标签页中打开）
++40	该网站有这些胶卷的图片。
++42	@title 提供给本工具的自定义胶片
++43	@aria-label 显示条码：Custom Pan 400
++44	@title 国际影像行业协会
++45	@aria-label 显示条码：KODAK Professional BW400CN Film
+--- facts
+focus: #cassette-code
+cassette helper lists: 4 films
+
 === desktop / printed: a code
 --- header
 (not shown)
@@ -4099,6 +4305,36 @@ strip cell: 22 px
 strip layout: long, scrolls sideways
 strip cell: 22 px
 
+=== tablet / a custom film beside the other sources’ films
+--- strip: as in "desktop / a custom film beside the other sources’ films", but
++21	左右滚动可以看到整个片条。
+--- How it works: as in "tablet / empty"
+--- facts
+strip layout: long, scrolls sideways
+strip cell: 22 px
+
+=== tablet / custom films where no other source has a film
+--- strip: as in "desktop / custom films where no other source has a film", but
++21	左右滚动可以看到整个片条。
+--- How it works: as in "tablet / empty"
+--- facts
+strip layout: long, scrolls sideways
+strip cell: 22 px
+
+=== tablet / Find a film: a custom film
+--- strip: as in "tablet / empty"
+--- How it works: as in "tablet / empty"
+--- facts
+strip layout: long, scrolls sideways
+strip cell: 22 px
+
+=== tablet / a cassette number of a custom film
+--- strip: as in "tablet / empty"
+--- How it works: as in "tablet / empty"
+--- facts
+strip layout: long, scrolls sideways
+strip cell: 22 px
+
 === tablet / printed: a code
 (nothing differs)
 
@@ -4416,6 +4652,44 @@ strip cell: 22 px
 strip layout: long, scrolls sideways
 strip cell: 22 px
 
+=== phone / a custom film beside the other sources’ films
+--- intro: as in "phone / empty"
+--- copy steps: as in "phone / empty"
+--- strip: as in "desktop / a custom film beside the other sources’ films", but
++21	左右滚动可以看到整个片条。
+--- How it works: as in "phone / empty"
+--- facts
+strip layout: long, scrolls sideways
+strip cell: 22 px
+
+=== phone / custom films where no other source has a film
+--- intro: as in "phone / empty"
+--- copy steps: as in "phone / empty"
+--- strip: as in "desktop / custom films where no other source has a film", but
++21	左右滚动可以看到整个片条。
+--- How it works: as in "phone / empty"
+--- facts
+strip layout: long, scrolls sideways
+strip cell: 22 px
+
+=== phone / Find a film: a custom film
+--- intro: as in "phone / empty"
+--- copy steps: as in "phone / empty"
+--- strip: as in "phone / empty"
+--- How it works: as in "phone / empty"
+--- facts
+strip layout: long, scrolls sideways
+strip cell: 22 px
+
+=== phone / a cassette number of a custom film
+--- intro: as in "phone / empty"
+--- copy steps: as in "phone / empty"
+--- strip: as in "phone / empty"
+--- How it works: as in "phone / empty"
+--- facts
+strip layout: long, scrolls sideways
+strip cell: 22 px
+
 === phone / printed: a code
 (nothing differs)
 
@@ -4446,5 +4720,6 @@ Evan-Amos，Kodak-Max-400-35mm-Film.jpg，Wikimedia Commons，2016 年：该暗�
 胶片数据
 国际影像行业协会（I3A），DX Codes for 135-Size Film，2008 年 2 月：第 1 部分分配表和产品列表。查看文件。
 The Big Film Database（dxdatabase）© 2018 by Dxdatabase，采用 CC BY-SA 4.0 许可，经改编后用于本工具。也感谢 Antoine Mérino 的修改版。
+提供给本工具并保存在其代码仓库中的自定义胶片。
 本工具
 采用 GNU GPL v3 许可的自由软件。源代码、测试和数据脚本都在 GitHub 上。一切都在浏览器中运行，照片永远不会离开本机。

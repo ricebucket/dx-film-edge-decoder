@@ -1307,4 +1307,381 @@ export const MUTANTS = [
     change: [['site/js/ui-result.js', "block.append(h('details', { class: 'fixes__more' }, h('summary', null, summary), list));", "block.append(h('details', { class: 'fixes__more' }, h('summary', null, summary)));"]],
     fails: regressions,
   },
+
+  // ---- The custom films (data/custom/films.csv): tests/unit/custom.test.mjs, tests/e2e/custom.spec.cjs
+  {
+    name: 'custom films: a line without a name is let through',
+    change: [['scripts/lib/custom-films.mjs', '    if (!cell.name) stop(\'no name\');\n', '']],
+    fails: unit('custom', 'a line it cannot use stops it, with the file and the line named'),
+  },
+  {
+    name: 'custom films: Part 1 without Part 2 is not named as such',
+    change: [['scripts/lib/custom-films.mjs', '      if (cell.part1 === \'\' || cell.part2 === \'\') stop(\'part1 and part2 go together: one of them is empty\');\n', '']],
+    fails: unit('custom', 'a line it cannot use stops it, with the file and the line named'),
+  },
+  {
+    name: 'custom films: Part 1 = 0 is let through',
+    change: [['scripts/lib/custom-films.mjs', 'if (!(part1 >= 1 && part1 <= 127))', 'if (!(part1 >= 0 && part1 <= 127))']],
+    fails: unit('custom', 'a line it cannot use stops it, with the file and the line named'),
+  },
+  {
+    name: 'custom films: Part 1 = 128 is let through',
+    change: [['scripts/lib/custom-films.mjs', '&& part1 <= 127))', '&& part1 <= 128))']],
+    fails: unit('custom', 'a line it cannot use stops it, with the file and the line named'),
+  },
+  {
+    name: 'custom films: Part 2 = 16 is let through',
+    change: [['scripts/lib/custom-films.mjs', '&& part2 <= 15))', '&& part2 <= 16))']],
+    fails: unit('custom', 'a line it cannot use stops it, with the file and the line named'),
+  },
+  {
+    name: 'custom films: a number is read as far as its digits go',
+    change: [['scripts/lib/custom-films.mjs', 'const whole = (text) => (/^\\d+$/.test(text) ? Number(text) : NaN);', 'const whole = (text) => parseInt(text, 10);']],
+    fails: unit('custom', 'a line it cannot use stops it, with the file and the line named'),
+  },
+  {
+    name: 'custom films: a cassette number of another length is not named as such',
+    change: [['scripts/lib/custom-films.mjs', '      if (!/^\\d{6}$/.test(cell.cassette)) stop(`cassette is "${cell.cassette}", not six digits`);\n', '']],
+    fails: unit('custom', 'a line it cannot use stops it, with the file and the line named'),
+  },
+  {
+    name: 'custom films: a cassette number that gives another DX number is let through',
+    change: [['scripts/lib/custom-films.mjs', '      } else if (middle !== 16 * part1 + part2) {', '      } else if (false) {']],
+    fails: unit('custom', 'a line it cannot use stops it, with the file and the line named'),
+  },
+  {
+    name: 'custom films: a cassette number alone that gives Part 1 = 0 is let through',
+    change: [['scripts/lib/custom-films.mjs', 'if (middle < 16 || middle > 2047) stop(', 'if (middle < 0 || middle > 2047) stop(']],
+    fails: unit('custom', 'a line it cannot use stops it, with the file and the line named'),
+  },
+  {
+    name: 'custom films: a cassette number alone that gives more than an edge can carry is let through',
+    change: [['scripts/lib/custom-films.mjs', 'if (middle < 16 || middle > 2047) stop(', 'if (middle < 16 || middle > 9999) stop(']],
+    fails: unit('custom', 'a line it cannot use stops it, with the file and the line named'),
+  },
+  {
+    name: 'custom films: a line with no DX number at all is let through',
+    change: [['scripts/lib/custom-films.mjs', '    } else if (part1 === -1) {\n      stop(\'no DX number: neither part1 and part2 nor cassette\');\n    }', '    }']],
+    fails: unit('custom', 'a line it cannot use stops it, with the file and the line named'),
+  },
+  {
+    name: 'custom films: any status is let through',
+    change: [['scripts/lib/custom-films.mjs', '    if (!STATUS.has(cell.status)) stop(', '    if (false) stop(']],
+    fails: unit('custom', 'a line it cannot use stops it, with the file and the line named'),
+  },
+  {
+    name: 'custom films: a line with more cells than the header is let through',
+    change: [['scripts/lib/custom-films.mjs', '    if (cells.length > COLUMNS.length) stop(', '    if (false) stop(']],
+    fails: unit('custom', 'a line it cannot use stops it, with the file and the line named'),
+  },
+  {
+    name: 'custom films: a quote that is not closed drops its line without a word',
+    change: [['scripts/lib/custom-films.mjs', "      stop('a quote is not closed');", '      return;']],
+    fails: unit('custom', 'a line it cannot use stops it, with the file and the line named'),
+  },
+  {
+    name: 'custom films: an error names the film’s place, not the line of the file',
+    change: [['scripts/lib/custom-films.mjs', 'throw new Error(`${file} line ${n + 1}: ${what}`);', 'throw new Error(`${file} line ${rows.length + 2}: ${what}`);']],
+    fails: unit('custom', 'a line it cannot use stops it, with the file and the line named'),
+  },
+  {
+    name: 'custom films: the same film twice is let through',
+    change: [['scripts/lib/custom-films.mjs', '    if (seen.has(key)) stop(`the same film as on line ${seen.get(key)}`);\n', '']],
+    fails: unit('custom', 'the same film twice stops it'),
+  },
+  {
+    name: 'custom films: the cells at the end of a line may not be left out',
+    change: [['scripts/lib/custom-films.mjs', 'if (cells.length > COLUMNS.length) stop(', 'if (cells.length !== COLUMNS.length) stop(']],
+    fails: unit('custom', 'the cells at the end of a line may be left out with their commas'),
+  },
+  {
+    name: 'custom films: the spaces around a cell stay',
+    change: [['scripts/lib/custom-films.mjs', "(cells[i] || '').trim()", "(cells[i] || '')"]],
+    fails: unit('custom', 'the cells at the end of a line may be left out with their commas'),
+  },
+  {
+    name: 'custom films: a comment is read as a film',
+    change: [['scripts/lib/custom-films.mjs', "    if (line.trim() === '' || line.trimStart().startsWith('#')) return;", "    if (line.trim() === '') return;"]],
+    fails: unit('custom', 'is a comment and an empty line is skipped'),
+  },
+  {
+    name: 'custom films: a comment after spaces is read as a film',
+    change: [['scripts/lib/custom-films.mjs', "line.trimStart().startsWith('#')", "line.startsWith('#')"]],
+    fails: unit('custom', 'is a comment and an empty line is skipped'),
+  },
+  {
+    name: 'custom films: a record ID counts the comments above its film',
+    change: [['scripts/lib/custom-films.mjs', 'rows.push([rows.length + 1, part1,', 'rows.push([n, part1,']],
+    fails: unit('custom', 'is a comment and an empty line is skipped'),
+  },
+  {
+    name: 'custom films: the header line is not checked',
+    change: [['scripts/lib/custom-films.mjs', '      if (cells.length !== COLUMNS.length || cells.some((name, i) => name.trim() !== COLUMNS[i])) stop(`the header line must be ${COLUMNS.join(\',\')}`);\n', '']],
+    fails: unit('custom', 'the header is the first line that is neither a comment nor empty'),
+  },
+  {
+    name: 'custom films: a file without a header is taken as empty',
+    change: [['scripts/lib/custom-films.mjs', '  if (!header) throw new Error(`${file} has no header line: ${COLUMNS.join(\',\')}`);\n', '']],
+    fails: unit('custom', 'the header is the first line that is neither a comment nor empty'),
+  },
+  {
+    name: 'custom films: the file’s opening comment leaves out which columns are required',
+    change: [['data/custom/films.csv', '# Required in every line: name, and the film\'s DX number, written either as\n# part1 and part2 or as cassette, whose middle four digits give it.\n', '']],
+    fails: unit('custom', 'says at its top, in a comment, which columns are required'),
+  },
+  {
+    name: 'custom films: the file’s opening comment leaves out a column',
+    change: [['data/custom/films.csv', '#   distributor  who sold it\n', '']],
+    fails: unit('custom', 'says at its top, in a comment, which columns are required'),
+  },
+  {
+    name: 'custom films: the build does not write their file',
+    change: [['scripts/build-data.mjs', '    \'site/js/dx-data-custom.js\': customFile(customRows),\n', '']],
+    fails: unit('custom', 'a film added leaves the page’s file out of date until the build runs'),
+  },
+  {
+    name: 'custom films: the build passes over a line it cannot use',
+    change: [['scripts/build-data.mjs', "  const customRows = readCustomFilms(await read('data/custom/films.csv'));", "  const customRows = await read('data/custom/films.csv').then(readCustomFilms).catch(() => []);"]],
+    fails: unit('custom', 'the build stops at a line it cannot use, and names it'),
+  },
+  {
+    name: 'custom films: a DX number left to the cassette number is not read from it',
+    change: [['site/js/dx-lookup.js', 'const extract = part1 === -1 ? middleOf(full) : codec.dxExtract(part1, part2);', 'const extract = codec.dxExtract(part1, part2);']],
+    fails: unit('custom', 'a custom film has the fields of a database row'),
+  },
+  {
+    name: 'custom films: byDx lists none',
+    change: [['site/js/dx-lookup.js', '        custom: customWith(extract),', '        custom: [],']],
+    fails: unit('custom', 'byDx lists the custom films with a DX number'),
+  },
+  {
+    name: 'custom films: byDx hands out the list it keeps',
+    change: [['site/js/dx-lookup.js', 'const customWith = (extract) => (customUnder.get(extract) || []).slice();', 'const customWith = (extract) => customUnder.get(extract) || [];']],
+    fails: unit('custom', 'byDx lists the custom films with a DX number'),
+  },
+  {
+    name: 'custom films: the cassette lookup takes every film of the DX number for the number looked up',
+    change: [['site/js/dx-lookup.js', "e.full === parsed.digits ? 'exact' : e.full.slice(0, 5) === parsed.digits.slice(0, 5) ? 'sameFirstFive' : 'sameMiddle'", "'exact'"]],
+    fails: unit('custom', 'byCassette lists them by their own cassette number'),
+  },
+  {
+    name: 'custom films: the cassette lookup has no film without a cassette number',
+    change: [['site/js/dx-lookup.js', '      for (const e of customWith(parsed.extract)) {', '      for (const e of customWith(parsed.extract).filter((c) => c.full)) {']],
+    fails: unit('custom', 'byCassette lists them by their own cassette number'),
+  },
+  {
+    name: 'custom films: the search does not look in them',
+    change: [['site/js/dx-lookup.js', '        ...custom.map((c) => indexRow(c, [c.name, c.original, c.manufacturer, c.distributor, c.country, c.from, c.to])),\n', '']],
+    fails: unit('custom', 'the search finds a custom film by its name, maker, note'),
+  },
+  {
+    name: 'custom films: the search does not look at their maker',
+    change: [['site/js/dx-lookup.js', 'indexRow(c, [c.name, c.original, c.manufacturer, c.distributor, c.country, c.from, c.to])),', 'indexRow(c, [c.name, c.original, c.distributor, c.country, c.from, c.to])),']],
+    fails: unit('custom', 'the search finds a custom film by its name, maker, note'),
+  },
+  {
+    name: 'custom films: ranked after the registry’s films',
+    change: [['site/js/dx-lookup.js', '    custom: 2e3, // a custom film, supplied to this tool', '    custom: 9e2, // a custom film, supplied to this tool']],
+    fails: unit('custom', 'a custom film comes first among the films that match as well'),
+  },
+  {
+    name: 'custom films: ranked ahead of films that match better',
+    change: [['site/js/dx-lookup.js', '    custom: 2e3, // a custom film, supplied to this tool', '    custom: 2e4, // a custom film, supplied to this tool']],
+    fails: unit('custom', 'a custom film comes first among the films that match as well'),
+  },
+  {
+    name: 'custom films: byId does not know their record IDs',
+    change: [['site/js/dx-lookup.js', "'bfd-': rowAt, 'c-': customAt }", "'bfd-': rowAt }"]],
+    fails: unit('custom', 'byId gives a custom film by its record ID'),
+  },
+  {
+    name: 'custom films: the page starts without their file',
+    change: [['site/js/dx-lookup.js', 'if (!data || !communityData || !index || !customData) throw', 'if (!data || !communityData || !index) throw']],
+    fails: unit('lookup', 'needs all four files'),
+  },
+  {
+    name: 'custom films: their file of another deploy is taken',
+    change: [['site/js/dx-lookup.js', '[data, communityData, index, customData].some((d) =>', '[data, communityData, index].some((d) =>']],
+    fails: unit('lookup', 'files from different builds stop it with an error'),
+  },
+  {
+    name: 'custom films: marked with three letters',
+    change: [['site/js/ui-result.js', "title: t('Custom addition, supplied to this tool') }, 'C');", "title: t('Custom addition, supplied to this tool') }, 'CUS');"]],
+    fails: e2e('custom', 'custom films come first in a result, marked C'),
+  },
+  {
+    name: 'custom films: the mark has no tip',
+    change: [['site/js/ui-result.js', "{ class: 'source-tag source-tag--custom', title: t('Custom addition, supplied to this tool') }", "{ class: 'source-tag source-tag--custom' }"]],
+    fails: e2e('custom', 'custom films come first in a result, marked C'),
+  },
+  {
+    name: 'custom films: a result leaves them out',
+    change: [['site/js/ui-result.js', '      ...info.custom.map((e) => ({ e, related: false, match: 10 })),\n', '']],
+    fails: e2e('custom', 'custom films come first in a result, marked C'),
+  },
+  {
+    name: 'custom films: only the first of them names the code',
+    change: [['site/js/ui-result.js', "first.source === 'community' ? [first] : films.filter((f) => f.source === first.source)", "first.source !== 'i3a' ? [first] : films.filter((f) => f.source === first.source)"]],
+    fails: e2e('custom', 'custom films come first in a result, marked C'),
+  },
+  {
+    name: 'custom films: their notes are not shown',
+    change: [['site/js/ui-result.js', "const notes = kind !== 'i3a' && film.original", "const notes = kind === 'community' && film.original"]],
+    fails: e2e('custom', 'custom films come first in a result, marked C'),
+  },
+  {
+    name: 'custom films: lines that differ only by cassette number are two films in a result',
+    change: [['site/js/ui-result.js', '      if (e.source === \'i3a\') {\n        films.push({ film: e, source: \'i3a\', related, picked });', '      if (e.source !== \'community\') {\n        films.push({ film: e, source: e.source, related, picked });']],
+    fails: e2e('custom', 'custom films come first in a result, marked C'),
+  },
+  {
+    name: 'custom films: one with a database row’s facts is listed as that row',
+    change: [['site/js/ui-result.js', 'return JSON.stringify([e.source, e.extract,', 'return JSON.stringify([e.extract,']],
+    fails: e2e('custom', 'a custom film with the very facts of a database row stays a film of its own'),
+  },
+  {
+    name: 'custom films: a line under the heading says that their number is not in the registry',
+    change: [['site/js/ui-result.js', "    // No line says where the heading's name comes from: the mark of each film in the list says it.\n", "    if (!products.length && custom.length) lines.push(h('p', { class: 'fineprint' }, 'Not in the 2008 registry.'));\n"]],
+    fails: e2e('custom', 'where no other source has a film, the custom films name the code'),
+  },
+  {
+    name: 'custom films: a line under the heading says so beside database rows',
+    change: [['site/js/ui-result.js', "    // No line says where the heading's name comes from: the mark of each film in the list says it.\n", "    if (!products.length && custom.length) lines.push(h('p', { class: 'fineprint' }, 'Not in the 2008 registry.'));\n"]],
+    fails: e2e('custom', 'beside database rows alone, the name is the custom film’s, and no line says where it comes from'),
+  },
+  {
+    name: 'a line under the heading says that the database’s films are not in the registry',
+    change: [['site/js/ui-result.js', "    // No line says where the heading's name comes from: the mark of each film in the list says it.\n", "    if (!products.length && community.length) lines.push(h('p', { class: 'fineprint' }, 'Not in the 2008 registry.'));\n"]],
+    fails: e2e('custom', 'a test that brings no custom films sees none'),
+  },
+  {
+    name: 'custom films: "Not found" is said beside them',
+    change: [['site/js/ui-result.js', '&& !info.related.length && !custom.length) {', '&& !info.related.length) {']],
+    fails: e2e('custom', 'where no other source has a film, the custom films name the code'),
+  },
+  {
+    name: 'a DX number that no source lists: the line names two of the sources',
+    change: [['site/js/ui-result.js', "t('Not found in any source.')", "t('Not found in either the 2008 I3A registry or The Big Film Database.')"]],
+    fails: e2e('custom', 'a test that brings no custom films sees none'),
+  },
+  {
+    name: 'a cassette number that no source lists: the line names two of the sources',
+    change: [['site/js/ui-finder.js', "t('Not found in any source.')", "t('Not found in either the 2008 I3A registry or The Big Film Database.')"]],
+    fails: regressions,
+  },
+  {
+    name: 'the line for a number that no source lists is not in Chinese',
+    change: [['site/js/i18n/zh-CN.js', '    "Not found in any source.":\n      "各来源均未收录。",\n', '']],
+    fails: regressions,
+  },
+  {
+    name: 'custom films: the database’s note stands under custom films alone',
+    change: [['site/js/ui-result.js', "    if (!ranked.some((f) => f.source === 'community')) return block;", "    if (!ranked.some((f) => f.source !== 'i3a')) return block;"]],
+    fails: e2e('custom', 'where no other source has a film, the custom films name the code'),
+  },
+  {
+    name: 'custom films: no "Show barcode" on one',
+    change: [['site/js/ui-result.js', "const showable = (registry && !film.wildcard) || (kind !== 'i3a' && edge);", "const showable = (registry && !film.wildcard) || (kind === 'community' && edge);"]],
+    fails: e2e('custom', 'puts its code on the strip with the film picked'),
+  },
+  {
+    name: 'custom films: an address cannot name one',
+    change: [['site/js/app.js', '/^(?:i3a-a?|bfd-|c-)\\d+$/', '/^(?:i3a-a?|bfd-)\\d+$/']],
+    fails: e2e('custom', 'an address picks a custom film by its record ID'),
+  },
+  {
+    name: 'custom films: Find a film lists each line of a film',
+    change: [['site/js/ui-finder.js', "      if (e.source === 'i3a') return true;", "      if (e.source !== 'community') return true;"]],
+    fails: e2e('custom', 'Find a film finds custom films by their words'),
+  },
+  {
+    name: 'custom films: Find a film shows one cassette number of a film with two',
+    change: [['site/js/ui-finder.js', "const film = entry.source === 'i3a' ? entry : Object.assign({}, entry, { cassettes, ids });", "const film = entry.source !== 'community' ? entry : Object.assign({}, entry, { cassettes, ids });"]],
+    fails: e2e('custom', 'Find a film finds custom films by their words'),
+  },
+  {
+    name: 'custom films: the cassette lookup leaves out those with the number looked up',
+    change: [['site/js/ui-finder.js', ' ...rows(custom.exact, 10),', '']],
+    fails: e2e('custom', 'the cassette lookup lists a custom film by its own cassette number'),
+  },
+  {
+    name: 'custom films: the cassette lookup leaves out those of another length',
+    change: [['site/js/ui-finder.js', ', ...rows(custom.sameFirstFive, 7)],', '],']],
+    fails: e2e('custom', 'the cassette lookup lists a custom film by its own cassette number'),
+  },
+  {
+    name: 'custom films: the cassette lookup leaves out those with the same middle four digits',
+    change: [['site/js/ui-finder.js', '[...rows(hit.sameMiddle, 6), ...rows(custom.sameMiddle, 6)],', 'rows(hit.sameMiddle, 6),']],
+    fails: e2e('custom', 'the cassette lookup lists a custom film by its own cassette number'),
+  },
+  {
+    name: 'custom films: the cassette lookup leaves out those without a cassette number',
+    change: [['site/js/ui-finder.js', ' ...rows(custom.withoutCassette, 10),', '']],
+    fails: e2e('custom', 'the cassette lookup lists a custom film by its own cassette number'),
+  },
+  {
+    name: 'custom films: the cassette lookup takes one without a cassette number for a fuzzy match',
+    change: [['site/js/ui-finder.js', '...rows(custom.withoutCassette, 10),', '...rows(custom.withoutCassette, 7),']],
+    fails: e2e('custom', 'the cassette lookup lists a custom film by its own cassette number'),
+  },
+  {
+    name: 'custom films: the page does not load their file',
+    change: [['site/index.html', '  <script src="js/dx-data-custom.js" defer></script>\n', '']],
+    fails: e2e('custom', 'a test that brings no custom films sees none'),
+  },
+  {
+    name: 'custom films: the page does not explain the mark',
+    change: [['site/index.html', ' <strong>C</strong> is a custom addition, supplied to this tool.', '']],
+    fails: e2e('custom', 'in Chinese the mark is C too'),
+  },
+  {
+    name: 'custom films: the Chinese page does not explain the mark',
+    change: [['site/js/i18n/zh-CN.js', '<strong>C</strong> 是提供给本工具的自定义胶片。', '']],
+    fails: e2e('custom', 'in Chinese the mark is C too'),
+  },
+  {
+    name: 'custom films: the mark’s tip is not in Chinese',
+    change: [['site/js/i18n/zh-CN.js', '    "Custom addition, supplied to this tool":\n      "提供给本工具的自定义胶片",\n', '']],
+    fails: e2e('custom', 'in Chinese the mark is C too'),
+  },
+  {
+    name: 'custom films: the sources page does not list them',
+    change: [['site/sources.html', '          <li>Custom additions, supplied to this tool and kept in its repository.</li>\n', '']],
+    fails: regressions,
+  },
+  {
+    name: 'the footer names two of the three sources of the film data',
+    change: [['site/index.html', ', <a href="sources.html#community-credit">The Big Film Database</a> (CC BY-SA 4.0) and custom additions.', ' and <a href="sources.html#community-credit">The Big Film Database</a> (CC BY-SA 4.0).']],
+    fails: e2e('site', 'the footer names the three sources of the film data'),
+  },
+  {
+    name: 'the Chinese footer leaves out the custom films',
+    change: [['site/js/i18n/zh-CN.js', '</a>（CC BY-SA 4.0）和自定义胶片。', '</a>（CC BY-SA 4.0）。']],
+    fails: e2e('site', 'the footer names the three sources of the film data'),
+  },
+  {
+    name: 'custom films: the deploy does not stamp their file',
+    change: [['scripts/stamp-build.mjs', "const DATA = ['js/dx-data.js', 'js/dx-data-community.js', 'js/dx-index.js', 'js/dx-data-custom.js'];", "const DATA = ['js/dx-data.js', 'js/dx-data-community.js', 'js/dx-index.js'];"]],
+    fails: unit('stamp', 'the copy published carries the commit in the code and the data'),
+  },
+  {
+    name: 'custom films: the test server serves the repository’s, whatever is asked',
+    change: [['scripts/serve.mjs', "NO_CUSTOM_FILMS !== null && path === '/js/dx-data-custom.js' ? NO_CUSTOM_FILMS : await readFile(file)", 'await readFile(file)']],
+    fails: unit('custom', 'the test server leaves them out when asked to'),
+  },
+  {
+    name: 'custom films: the browser tests run with the repository’s',
+    change: [['playwright.config.cjs', "    env: { PORT: String(PORT), NO_CUSTOM_FILMS: '1' },", '    env: { PORT: String(PORT) },']],
+    fails: unit('custom', 'the browser tests start that server so'),
+  },
+  {
+    name: 'custom films: the lookups’ snapshot takes the repository’s',
+    change: [['scripts/lib/lookup-snapshot.mjs', "{ build: createLookup.BUILD || '', rows: [] }", "require('./dx-data-custom.js')"]],
+    fails: unit('custom', 'the browser tests start that server so'),
+  },
+  {
+    name: 'custom films: the snapshots’ states with custom films get none',
+    change: [['scripts/check-regressions.mjs', 'body: state.custom ? CUSTOM.films : CUSTOM.none }', 'body: CUSTOM.none }']],
+    fails: regressions,
+  },
 ];

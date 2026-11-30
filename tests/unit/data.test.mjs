@@ -21,6 +21,8 @@ const data = require('../../site/js/dx-data.js');
 const community = require('../../site/js/dx-data-community.js');
 const index = require('../../site/js/dx-index.js');
 const createLookup = require('../../site/js/dx-lookup.js');
+// The page without custom films: tests/unit/custom.test.mjs tests those, on films of its own.
+const NO_CUSTOM = { build: '', rows: [] };
 
 // Each row starts with its record ID.
 const product = (part1, part2) =>
@@ -42,7 +44,7 @@ describe('generated data files', () => {
       const dir = mkdtempSync(join(tmpdir(), 'dx-build-'));
       try {
         cpSync(join(ROOT, 'package.json'), join(dir, 'package.json'));
-        for (const file of ['build-data.mjs', 'lib/csv.mjs', 'lib/dx-index.mjs', 'lib/main.mjs']) cpSync(join(ROOT, 'scripts', file), join(dir, 'scripts', file));
+        for (const file of ['build-data.mjs', 'lib/csv.mjs', 'lib/dx-index.mjs', 'lib/custom-films.mjs', 'lib/main.mjs']) cpSync(join(ROOT, 'scripts', file), join(dir, 'scripts', file));
         for (const file of ['dx-codec.js', 'dx-lookup.js']) cpSync(join(ROOT, 'site', 'js', file), join(dir, 'site', 'js', file));
         cpSync(join(ROOT, 'data'), join(dir, 'data'), { recursive: true });
         edit(join(dir, 'data'));
@@ -89,8 +91,8 @@ describe('generated data files', () => {
       const dir = mkdtempSync(join(tmpdir(), 'dx-build-'));
       try {
         cpSync(join(ROOT, 'package.json'), join(dir, 'package.json'));
-        for (const f of ['build-data.mjs', 'lib/csv.mjs', 'lib/dx-index.mjs', 'lib/main.mjs']) cpSync(join(ROOT, 'scripts', f), join(dir, 'scripts', f));
-        for (const f of ['dx-codec.js', 'dx-lookup.js', 'dx-data.js', 'dx-data-community.js', 'dx-index.js']) cpSync(join(ROOT, 'site', 'js', f), join(dir, 'site', 'js', f));
+        for (const f of ['build-data.mjs', 'lib/csv.mjs', 'lib/dx-index.mjs', 'lib/custom-films.mjs', 'lib/main.mjs']) cpSync(join(ROOT, 'scripts', f), join(dir, 'scripts', f));
+        for (const f of ['dx-codec.js', 'dx-lookup.js', 'dx-data.js', 'dx-data-community.js', 'dx-index.js', 'dx-data-custom.js']) cpSync(join(ROOT, 'site', 'js', f), join(dir, 'site', 'js', f));
         cpSync(join(ROOT, 'data'), join(dir, 'data'), { recursive: true });
         const csv = join(dir, 'data', file);
         const [head, ...body] = parseCsv(readFileSync(csv, 'utf8'), delimiters[file]);
@@ -174,7 +176,7 @@ describe('generated data files', () => {
     }
     // The database's IDs come from its snapshot, which records the highest ever given.
     assert.ok(Math.max(...community.rows.map((r) => r[0])) <= community.source.lastId);
-    const lookup = createLookup(data, community, index);
+    const lookup = createLookup(data, community, index, NO_CUSTOM);
     assert.equal(lookup.byId('i3a-1').name, 'AGFAPAN APX 400 Professional');
     assert.equal(lookup.byId('bfd-1').name, '3M Scotch ColorPrint HR200 Gen 2');
     assert.equal(lookup.byId('i3a-a1').code, '832973');
@@ -193,7 +195,7 @@ describe('generated data files', () => {
     // i3a- IDs after it, and an update gives a changed row a new bfd- ID: then
     // the examples' IDs need updating.
     const app = await readFile(join(ROOT, 'site/js/app.js'), 'utf8');
-    const lookup = createLookup(data, community, index);
+    const lookup = createLookup(data, community, index, NO_CUSTOM);
     const films = [...app.matchAll(/code: \{ part1: (\d+), part2: (\d+)\b[^\n]*\bids: \[([^\]]*)\]/g)].map(([, part1, part2, ids]) => [`DX ${part1}-${part2}`,
       ...[...ids.matchAll(/'([^']*)'/g)].map(([, id]) => {
         const e = lookup.byId(id);
@@ -328,7 +330,7 @@ describe('community data', () => {
 
   test('the figures quoted in research/04 agree with the page\'s own counts', async () => {
     const s = await communityStats();
-    const page = createLookup(data, community, index).stats();
+    const page = createLookup(data, community, index, NO_CUSTOM).stats();
     assert.equal(s.rowsKept, community.source.rowsKept);
     assert.equal(s.withExtract + s.onlyCassette, s.rowsKept);
     assert.equal(s.edgeDxNumbers, page.communityDxNumbers);
@@ -644,7 +646,7 @@ describe('documentation screenshots', () => {
   test('those that show community entries are the ones REUSE.toml puts under CC BY-SA', async () => {
     const reuse = await readFile(join(ROOT, 'REUSE.toml'), 'utf8');
     const ccBySa = reuse.split('[[annotations]]').find((a) => a.includes('"CC-BY-SA-4.0"'));
-    const lookup = createLookup(data, community, index);
+    const lookup = createLookup(data, community, index, NO_CUSTOM);
     for (const shot of SHOTS) {
       assert.equal(ccBySa.includes(`"${shot.file}*.png"`), Boolean(shot.communityData), shot.file);
       const dx = /dx=(\d+)-(\d+)/.exec(shot.query);
@@ -657,7 +659,7 @@ describe('documentation screenshots', () => {
   test('the demo videos are under CC BY-SA if their codes show community entries', async () => {
     const reuse = await readFile(join(ROOT, 'REUSE.toml'), 'utf8');
     const ccBySa = reuse.split('[[annotations]]').find((a) => a.includes('"CC-BY-SA-4.0"'));
-    const lookup = createLookup(data, community, index);
+    const lookup = createLookup(data, community, index, NO_CUSTOM);
     const shows = DEMO.codes.some((code) => {
       const [part1, part2] = code.split('-').map(Number);
       const hit = lookup.byDx(part1, part2);

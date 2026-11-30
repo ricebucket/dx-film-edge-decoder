@@ -13,7 +13,9 @@ import { LEVELS, NOTHING_FOUND, ROWS, WORDS } from './search-words.mjs';
 const require = createRequire(import.meta.url);
 const createLookup = require('../../site/js/dx-lookup.js');
 const { analyze, indexRow, matcher, MATCH } = createLookup;
-const lookup = createLookup(require('../../site/js/dx-data.js'), require('../../site/js/dx-data-community.js'), require('../../site/js/dx-index.js'));
+// The page without custom films: tests/unit/custom.test.mjs tests those, on films of its own.
+const NO_CUSTOM = { build: '', rows: [] };
+const lookup = createLookup(require('../../site/js/dx-data.js'), require('../../site/js/dx-data-community.js'), require('../../site/js/dx-index.js'), NO_CUSTOM);
 
 describe('stage 1: the text typed, as words (analyze)', () => {
   /** A word of `analyze`, as the table writes it. */
@@ -145,7 +147,7 @@ describe('stage 3: the rows found, ranked (search)', () => {
       [9, 81, '000811', 'Only 200', '', '', '', 3, '', '', '', '', 0],
     ],
   };
-  const small = createLookup(data, community, buildIndex(data, community));
+  const small = createLookup(data, community, buildIndex(data, community), NO_CUSTOM);
   const names = (found) => found.map((f) => f.entry.name);
 
   test('films are listed by how well they match first, then by their own score, then by name; a film that lacks a word is left out', () => {

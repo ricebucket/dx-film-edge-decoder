@@ -6,7 +6,7 @@
 //
 //   node scripts/stamp-build.mjs <commit hash> <site directory>
 //
-// - dx-lookup.js and the three data files get the build, so that the page
+// - dx-lookup.js and the four data files get the build, so that the page
 //   stops on files of two deploys that a browser kept mixed.
 // - So do the photo reader's two scripts, which the page loads later: from
 //   another deploy, they make it ask for a reload (site/js/app.js).
@@ -20,7 +20,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { isMain } from './lib/main.mjs';
 
-const DATA = ['js/dx-data.js', 'js/dx-data-community.js', 'js/dx-index.js'];
+const DATA = ['js/dx-data.js', 'js/dx-data-community.js', 'js/dx-index.js', 'js/dx-data-custom.js'];
 const READER = ['js/dx-image.js', 'js/ui-photo.js'];
 
 /** `text` with its one `from` replaced by `to`: a slot missing, or found twice, stops the stamp. */
@@ -66,7 +66,7 @@ export async function stampBuild(dir, build) {
     const createLookup = load('./dx-lookup.js');
     if (createLookup.BUILD !== build) throw new Error('js/dx-lookup.js: the build did not take');
     if (load('./dx-image.js').BUILD !== build) throw new Error('js/dx-image.js: the build did not take');
-    createLookup(load('./dx-data.js'), load('./dx-data-community.js'), load('./dx-index.js'));
+    createLookup(...DATA.map((file) => load(`./${file.slice('js/'.length)}`)));
   } finally {
     await rm(check, { recursive: true, force: true });
   }
@@ -85,7 +85,7 @@ if (isMain(import.meta)) {
     process.exit(1);
   }
   stampBuild(dir, build).then(
-    ({ pages }) => console.log(`Stamped build ${build} into ${dir}: js/dx-lookup.js, the photo reader, the three data files and ${pages.join(', ')}.`),
+    ({ pages }) => console.log(`Stamped build ${build} into ${dir}: js/dx-lookup.js, the photo reader, the four data files and ${pages.join(', ')}.`),
     (err) => {
       console.error(err.message);
       process.exit(1);

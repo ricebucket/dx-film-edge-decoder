@@ -44,7 +44,9 @@ module.exports = defineConfig({
   ],
   webServer: {
     command: 'node scripts/serve.mjs',
-    env: { PORT: String(PORT) },
+    // Without the repository's custom films, which change with every film
+    // added: a test of them brings its own (tests/e2e/helpers.cjs).
+    env: { PORT: String(PORT), NO_CUSTOM_FILMS: '1' },
     url: `http://localhost:${PORT}`,
     // Never another server that happens to use the port (Vite's preview, or
     // another copy of this project): the run stops with an error instead.

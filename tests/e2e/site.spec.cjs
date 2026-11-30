@@ -105,7 +105,7 @@ test('the browser bar follows the theme chosen on the page', async ({ page }) =>
 
 test('headings step down one level at a time, and the help button is named by its words', async ({ page }) => {
   await page.goto('/?dx=79-15/23');
-  // The films of both sources are one list, under the result's own heading.
+  // The films of every source are one list, under the result's own heading.
   await expect(page.locator('#result :is(h3, h4)')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Which layout do I have?', exact: true })).toBeVisible();
   // The read-only diagram in "How it works" is no tab stop.
@@ -151,6 +151,13 @@ test('the sources and credits have a page of their own, reached from the footer'
   const external = requests.filter((u) => !u.startsWith(baseURL) && !u.startsWith('data:') && !u.startsWith('blob:'));
   expect(external).toEqual([]);
   check();
+});
+
+test('the footer names the three sources of the film data, in each language', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('.site-footer p')).toHaveText('Film data: I3A registry (2008), The Big Film Database (CC BY-SA 4.0) and custom additions. Code: GPL-3.0 on GitHub. Sources and credits');
+  await page.goto('/?lang=zh-CN');
+  await expect(page.locator('.site-footer p')).toHaveText('胶片数据：I3A 登记表（2008）、The Big Film Database（CC BY-SA 4.0）和自定义胶片。代码：GPL-3.0，托管在 GitHub。来源与致谢');
 });
 
 test('the sources page also works opened straight from disk (file://)', async ({ page }) => {
@@ -322,7 +329,7 @@ test('the source tags are gray letters on a gray tint with square corners: no ou
 });
 
 test('the source tags are one width, their letters in the middle, so that the names after them start at one place', async ({ page }) => {
-  // A result and a list of Find a film, each with films of both sources.
+  // A result and a list of Find a film, each with films of the registry and the database.
   await page.goto('/?dx=96-12/14A');
   await expect(page.locator('#result .source-tag').first()).toBeVisible();
   await page.locator('#finder-q').fill('kodak gold 200');

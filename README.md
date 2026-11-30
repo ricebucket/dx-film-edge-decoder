@@ -89,9 +89,10 @@ from [the cell layout](research/01-edge-code-format.md) and
   lists films for a DX number, the decoder also links to that number on
   [Antoine Mérino's edition](https://thebigfilmdatabase.merinorus.com) of the
   database, which has pictures of the films.
+- **Custom additions**, supplied to this tool and marked **C** on the page.
 
 Every film on the page is tagged with the source it comes from. No code is
-given a meaning that neither source documents: an unknown code is reported as
+given a meaning that none of these documents: an unknown code is reported as
 unknown, together with the manufacturer its Part 1 number belongs to.
 
 ## Running and developing
@@ -121,6 +122,7 @@ scripts/              data extraction and build, diagrams, screenshots,
 tests/unit/           unit tests (node:test)
 tests/e2e/            browser and accessibility tests (Playwright, axe-core)
 tests/regressions/    snapshots of what the page and the lookups show
+tests/fixtures/       the tests' own custom films
 tests/mutants.mjs     the code with one thing broken, and the test that must then fail
 .github/workflows/    tests and GitHub Pages deployment
 tsconfig.json,

@@ -196,7 +196,7 @@ The parity cell is a simple guard against misreading: it holds a bar exactly whe
 Reading direction and film type
 Read the code from the wide clock mark. With the film the right way around, usually viewed from the shiny base side, the printed numbers read normally and the wide mark is on the left; from the other side, everything is mirrored. On slide film the bars show clear on a black edge. The code repeats every half frame, so if a bar is unclear, check the next one.
 Where the film names come from
-Each film in a list is marked with its source. I3A is the 2008 DX registry of the International Imaging Industry Association, the most recent official list that is freely available. BFD is The Big Film Database, a community database that also covers films introduced since 2008 and rebranded films.
+Each film in a list is marked with its source. I3A is the 2008 DX registry of the International Imaging Industry Association, the most recent official list that is freely available. BFD is The Big Film Database, a community database that also covers films introduced since 2008 and rebranded films. C is a custom addition, supplied to this tool.
 What the code does not say
 The DX number names a product. The product name usually includes the speed, but not always. Many films are also sold under several names, and the edge code is exposed by the factory that made the film, so one code can belong to a whole family of rebranded films.
 @title Same on every film
@@ -1325,7 +1325,7 @@ Shanghai General Photo Show
 @aria-label Show the barcode of ORWOPAN 125
 @aria-label Show the barcode of ORWOPAN 400
 --- footer
-Film data: I3A registry (2008) and The Big Film Database (CC BY-SA 4.0). Code: GPL-3.0 on GitHub. Sources and credits
+Film data: I3A registry (2008), The Big Film Database (CC BY-SA 4.0) and custom additions. Code: GPL-3.0 on GitHub. Sources and credits
 --- elsewhere
 Skip to the decoder
 I3A DX code list
@@ -1671,7 +1671,6 @@ Valid DX code (23-cell layout)
 Show examples
 Fujicolor Super HGV100 Asia
 Part 1 = 12 is assigned to FUJIFILM Corporation.
-Not in the 2008 registry; the name comes from the community database.
 BFD
 ,
 Fujicolor Super HGV100 Asia
@@ -1838,7 +1837,6 @@ Remove the bar in cell 27
 As copied: Kodak ULTRA MAX 400 Film GC400
 The code does not pass its checks yet, so this will probably change once the misread bar is fixed.
 Part 1 = 95 is assigned to Eastman Kodak Company.
-Not in the 2008 registry; the name comes from the community database.
 BFD
 ,
 Kodak ULTRA MAX 400 Film GC400
@@ -1930,7 +1928,6 @@ Remove the bar in cell 13
 As copied: Kodak ULTRA MAX 400 Film GC400
 The code does not pass its checks yet, so this will probably change once the misread bar is fixed.
 Part 1 = 95 is assigned to Eastman Kodak Company.
-Not in the 2008 registry; the name comes from the community database.
 BFD
 ,
 Kodak ULTRA MAX 400 Film GC400
@@ -1969,7 +1966,7 @@ Valid DX code
 Show examples
 Unregistered DX number
 Part 1 = 0 was not assigned to any manufacturer in the 2008 registry.
-Not found in either the 2008 I3A registry or The Big Film Database.
+Not found in any source.
 DX number
 0-0
 Part 1 = 0, Part 2 = 0
@@ -2944,7 +2941,7 @@ cassette helper lists: 1 films
 +14	Last digit 4
 +15	36 exposures
 +16	Part 1 = 25 is assigned to KONICA MINOLTA PHOTO IMAGING, INC.
-+17	Not found in either the 2008 I3A registry or The Big Film Database.
++17	Not found in any source.
 --- facts
 focus: #cassette-code
 
@@ -3699,6 +3696,215 @@ Barcode
 --- facts
 code list: 6 / all / live: 0 rows
 
+=== desktop / a custom film beside the other sources’ films
+--- strip: as in "desktop / empty", but
++8	23
+-8	0
++11	79
+-11	0
++13	15
+-13	0
++15	23
+-15	0
+--- result
+Valid DX code
+Show examples
+Custom Pan 400 / Custom Pan 400 Bulk
+Part 1 = 79 is assigned to Eastman Kodak Company.
+C
+,
+Custom Pan 400
+,
+on the market
+,
+Made by Custom Works, 2021 to today, Nowhere, sold by Custom Shop.
+Notes: hand-coated, in small batches
+Cassette numbers 012794, 012793
+C
+,
+Custom Pan 400 Bulk
+,
+Cassette number 512795
+I3A
+,
+KODAK Professional BW400CN Film
+,
+in production in 2008
+BFD
+,
+Kodak Professional BW400CN Film
+,
+discontinued
+,
+2004 to 2014.
+Notes: Chromogenic film
+Cassette numbers 212794, 312794, 412794
+Look up DX 79-15 on The Big Film Database
+(opens in a new tab)
+The site has pictures of the films. Community-maintained.
+DX number
+79-15
+Part 1 = 79, Part 2 = 15
+Printed frame label
+23
+Whole-frame position; half-frame count 46.
+Cassette number
+?
+1279
+?
+Usually the middle four digits of this film’s cassette barcode. The first digit is chosen by the maker, the last gives the roll length.
+Raw fields
+@title Custom addition, supplied to this tool
+@title Custom addition, supplied to this tool
+@title International Imaging Industry Association
+@title The Big Film Database
+--- facts
+address: ?dx=79-15/23&lang=en
+bars, data track: 1010101001111011110101110010101
+result lists: 4 films
+
+=== desktop / custom films where no other source has a film
+--- strip: as in "desktop / empty", but
++8	1
+-8	0
++11	126
+-11	0
++13	3
+-13	0
++15	1
+-15	0
+--- result
+Valid DX code
+Show examples
+Custom Chrome 64 / 自定义彩色 200
+Part 1 = 126 was not assigned to any manufacturer in the 2008 registry.
+C
+,
+Custom Chrome 64
+,
+discontinued
+,
+Made by Custom Works, 1990 to 1995.
+C
+,
+自定义彩色 200
+DX number
+126-3
+Part 1 = 126, Part 2 = 3
+Printed frame label
+1
+Whole-frame position; half-frame count 2.
+Cassette number
+?
+2019
+?
+Usually the middle four digits of this film’s cassette barcode. The first digit is chosen by the maker, the last gives the roll length.
+Raw fields
+@title Custom addition, supplied to this tool
+@title Custom addition, supplied to this tool
+--- facts
+address: ?dx=126-3/1&lang=en
+bars, data track: 1010101111110000110000010010101
+result lists: 2 films
+
+=== desktop / Find a film: a custom film
+--- Find a film: as in "desktop / empty", but
++6	4 films found.
++7	C
++8	,
++9	Custom Chrome 64
++10	,
++11	DX 126-3
++12	,
++13	discontinued
++14	,
++15	Made by Custom Works, 1990 to 1995.
++16	Show barcode
++17	C
++18	,
++19	Custom Color 100
++20	,
++21	DX 12-13
++22	,
++23	Cassette number 102054
++24	Show barcode
++25	C
++26	,
++27	Custom Pan 400
++28	,
++29	DX 79-15
++30	,
++31	on the market
++32	,
++33	Made by Custom Works, 2021 to today, Nowhere, sold by Custom Shop.
++34	Notes: hand-coated, in small batches
++35	Cassette numbers 012794, 012793
++36	Show barcode
++37	C
++38	,
++39	Custom Pan 400 Bulk
++40	,
++41	DX 79-15
++42	,
++43	Cassette number 512795
++44	Show barcode
+-6	Type at least two characters.
++51	@title Custom addition, supplied to this tool
++52	@aria-label Show barcode of Custom Chrome 64
++53	@title Custom addition, supplied to this tool
++54	@aria-label Show barcode of Custom Color 100
++55	@title Custom addition, supplied to this tool
++56	@aria-label Show barcode of Custom Pan 400
++57	@title Custom addition, supplied to this tool
++58	@aria-label Show barcode of Custom Pan 400 Bulk
+--- facts
+focus: #finder-q
+Find a film lists: 4 films
+
+=== desktop / a cassette number of a custom film
+--- cassette: as in "desktop / empty", but
++6	The result is below.
++8	First digit
++9	0
++10	For the maker’s own use; 0 if unused.
++11	DX number
++12	79-15
++13	1279 = 16 × 79 + 15
++14	Last digit 4
++15	36 exposures
++16	Part 1 = 79 is assigned to Eastman Kodak Company.
++17	C
++18	,
++19	Custom Pan 400
++20	,
++21	DX 79-15
++22	,
++23	on the market
++24	,
++25	Made by Custom Works, 2021 to today, Nowhere, sold by Custom Shop.
++26	Notes: hand-coated, in small batches
++27	Cassette numbers 012794, 012793
++28	Show barcode
++29	I3A
++30	,
++31	KODAK Professional BW400CN Film
++32	,
++33	DX 79-15
++34	,
++35	in production in 2008
++36	Show barcode
++37	2 films have the same middle four digits
++38	Look up DX 79-15 on The Big Film Database
++39	(opens in a new tab)
++40	The site has pictures of the films.
++42	@title Custom addition, supplied to this tool
++43	@aria-label Show barcode of Custom Pan 400
++44	@title International Imaging Industry Association
++45	@aria-label Show barcode of KODAK Professional BW400CN Film
+--- facts
+focus: #cassette-code
+cassette helper lists: 4 films
+
 === desktop / printed: a code
 --- header
 (not shown)
@@ -4099,6 +4305,36 @@ strip cell: 22 px
 strip layout: long, scrolls sideways
 strip cell: 22 px
 
+=== tablet / a custom film beside the other sources’ films
+--- strip: as in "desktop / a custom film beside the other sources’ films", but
++21	Scroll sideways to see the whole strip.
+--- How it works: as in "tablet / empty"
+--- facts
+strip layout: long, scrolls sideways
+strip cell: 22 px
+
+=== tablet / custom films where no other source has a film
+--- strip: as in "desktop / custom films where no other source has a film", but
++21	Scroll sideways to see the whole strip.
+--- How it works: as in "tablet / empty"
+--- facts
+strip layout: long, scrolls sideways
+strip cell: 22 px
+
+=== tablet / Find a film: a custom film
+--- strip: as in "tablet / empty"
+--- How it works: as in "tablet / empty"
+--- facts
+strip layout: long, scrolls sideways
+strip cell: 22 px
+
+=== tablet / a cassette number of a custom film
+--- strip: as in "tablet / empty"
+--- How it works: as in "tablet / empty"
+--- facts
+strip layout: long, scrolls sideways
+strip cell: 22 px
+
 === tablet / printed: a code
 (nothing differs)
 
@@ -4416,6 +4652,44 @@ strip cell: 22 px
 strip layout: long, scrolls sideways
 strip cell: 22 px
 
+=== phone / a custom film beside the other sources’ films
+--- intro: as in "phone / empty"
+--- copy steps: as in "phone / empty"
+--- strip: as in "desktop / a custom film beside the other sources’ films", but
++21	Scroll sideways to see the whole strip.
+--- How it works: as in "phone / empty"
+--- facts
+strip layout: long, scrolls sideways
+strip cell: 22 px
+
+=== phone / custom films where no other source has a film
+--- intro: as in "phone / empty"
+--- copy steps: as in "phone / empty"
+--- strip: as in "desktop / custom films where no other source has a film", but
++21	Scroll sideways to see the whole strip.
+--- How it works: as in "phone / empty"
+--- facts
+strip layout: long, scrolls sideways
+strip cell: 22 px
+
+=== phone / Find a film: a custom film
+--- intro: as in "phone / empty"
+--- copy steps: as in "phone / empty"
+--- strip: as in "phone / empty"
+--- How it works: as in "phone / empty"
+--- facts
+strip layout: long, scrolls sideways
+strip cell: 22 px
+
+=== phone / a cassette number of a custom film
+--- intro: as in "phone / empty"
+--- copy steps: as in "phone / empty"
+--- strip: as in "phone / empty"
+--- How it works: as in "phone / empty"
+--- facts
+strip layout: long, scrolls sideways
+strip cell: 22 px
+
 === phone / printed: a code
 (nothing differs)
 
@@ -4446,5 +4720,6 @@ Evan-Amos, Kodak-Max-400-35mm-Film.jpg, Wikimedia Commons, 2016: the film’s co
 Film data
 International Imaging Industry Association (I3A), DX Codes for 135-Size Film, February 2008: Part 1 assignments and the product list. View the document.
 The Big Film Database (dxdatabase) © 2018 by Dxdatabase, licensed under CC BY-SA 4.0, adapted for this tool. Thanks also to Antoine Mérino’s modified edition.
+Custom additions, supplied to this tool and kept in its repository.
 This tool
 Free software under the GNU GPL v3. Source code, tests and data scripts are on GitHub. Everything runs in the browser, and photos never leave this device.

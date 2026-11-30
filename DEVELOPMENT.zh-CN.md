@@ -57,7 +57,7 @@
 - **胶片的图（片条、照片示例、图示、暗盒）**：保持按比例绘制，以单元为单位确定大小（[research/05](research/05-reading-real-film.zh-CN.md)）。
 - **照片读取功能**：7 根细条的编码仍然必须读得出来。把它从 7 根细条的照片中读出的结果与修改之前的版本比较。仓库中没有做这件事的脚本。
 - **编解码器，或图示的标签**：运行 `npm run figures`（它是 `npm run media` 的一部分）。图示过时期间 `npm test` 会失败。
-- **胶片数据**：按 [data/README.zh-CN.md](data/README.zh-CN.md#更新数据) 操作。
+- **胶片数据**：按 [data/README.zh-CN.md](data/README.zh-CN.md#更新数据) 操作，添加自定义胶片时也一样。
 - **新增一种语言**：按 [README](README.zh-CN.md#语言) 操作，然后运行 `npm run check:regressions -- --update`，它会为这种语言写出快照。
 - **GitHub 工作流**：`npm test` 会检查它列出了哪些测试。工作流本身只在 GitHub 上运行：请留意它的第一次运行。
 
