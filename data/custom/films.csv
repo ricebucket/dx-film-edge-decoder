@@ -30,3 +30,4 @@ part1,part2,name,maker,cassette,note,status,from,to,country,distributor
 # last two cells, country and distributor; the second has every cell.
 # 79,15,KODAK Professional BW400CN Film,Eastman Kodak Company,212794,Chromogenic film,discontinued,2004,2014
 # 8,1,Rossmann Farbbilder HR200,Fujifilm,001294,Fujicolor Superia,discontinued,2007,2015,Japan,Rossmann
+40,2,Konica SR-G 100,Konica,,23-cell DX edge code,,1994?,1995?,China,

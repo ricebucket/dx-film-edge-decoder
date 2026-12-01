@@ -1,3 +1,8 @@
 # The project has no npm dependencies; ignore what `npm install` would create.
 node_modules/
 package-lock.json
+
+# What Emacs leaves beside a file being edited: its auto-save copy (#name#)
+# and its lock (.#name).
+\#*\#
+.\#*
