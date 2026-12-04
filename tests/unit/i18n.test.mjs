@@ -166,6 +166,27 @@ describe('interface languages', () => {
     assert.deepEqual(zh.punctuation, { comma: '，', list: '、', colon: '：', semicolon: '；', period: '。', sentence: '。', space: '' });
   });
 
+  test('no Chinese text of the page has a space between DX and a Chinese character', async () => {
+    const zh = (await loadLanguages()).find((l) => l.code === 'zh-CN');
+    const texts = Object.values(zh.strings).flatMap((text) => (typeof text === 'string' ? [text] : Object.values(text)));
+    assert.ok(texts.length > 300, `${texts.length} texts`);
+    const beside = /\p{Script=Han}\s+DX|DX\s+\p{Script=Han}/u;
+    assert.deepEqual(texts.filter((text) => beside.test(text)), []);
+    // What it finds, and what it lets pass: a DX number keeps the space before its digits.
+    for (const text of ['这种胶片的 DX码', 'I3A 登记的DX 码列表', '查找 DX 码']) assert.ok(beside.test(text), text);
+    for (const text of ['I3A 登记的DX码列表', '所以DX 79-15 不是任何感光厂的编码', 'DX {dx} 的胶片', 'DX Film Edge 条码']) assert.ok(!beside.test(text), text);
+  });
+
+  test('every Chinese text of the page has a Chinese character, but for the few that rightly have none', async () => {
+    const zh = (await loadLanguages()).find((l) => l.code === 'zh-CN');
+    // A code before its name, and the cell named A in the table of the cells: neither holds a word.
+    const none = ['{code}: {name}', '<span class="swatch swatch--half"></span>A'];
+    const chinese = (text) => (typeof text === 'string' ? [text] : Object.values(text)).every((form) => /\p{Script=Han}/u.test(form));
+    assert.deepEqual(Object.keys(zh.strings).filter((english) => !chinese(zh.strings[english])), none);
+    assert.ok(chinese('显示条码') && chinese({ one: '{n} 种胶片', other: '{n} 种胶片' }));
+    assert.ok(!chinese('Show barcode') && !chinese({ one: '{n} 种胶片', other: '{n} films' }) && !chinese('{code}：{name}'));
+  });
+
   test('the key extractor finds literal texts and flags calls it cannot read', () => {
     const src = [
       "t('Plain {x}', { x }); t(\"Double\"); t(`Back`);",

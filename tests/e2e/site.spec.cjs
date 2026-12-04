@@ -1,7 +1,7 @@
 const { test, expect } = require('@playwright/test');
 const { pathToFileURL } = require('node:url');
 const path = require('node:path');
-const { watchConsole, dataCell, browserLanguages, setCells, sideOverflow } = require('./helpers.cjs');
+const { watchConsole, useCustomFilms, dataCell, browserLanguages, setCells, sideOverflow } = require('./helpers.cjs');
 
 test('the page is self-contained: every request stays on the site', async ({ page, baseURL }) => {
   const check = watchConsole(page);
@@ -112,11 +112,16 @@ test('headings step down one level at a time, and the help button is named by it
   await expect(page.locator('#layout-figure .strip__scroller')).toHaveAttribute('tabindex', '-1');
 });
 
-test('it also works opened straight from disk (file://)', async ({ page }) => {
+test('it also works opened straight from disk (file://), with the tests’ own custom films', async ({ page }) => {
   const check = watchConsole(page);
+  // From disk no test server leaves the repository's custom films out: the page gets the tests' own
+  // in their place, so that a film added to data/custom/films.csv cannot fail this test either.
+  await useCustomFilms(page);
   await page.goto(pathToFileURL(path.join(__dirname, '..', '..', 'site', 'index.html')).href);
   await setCells(page, '1010101001111011110101110010101'); // DX 79-15, frame 23
-  await expect(page.locator('#result-title')).toHaveText('KODAK Professional BW400CN Film');
+  // The custom films name the code, and the registry's film follows them.
+  await expect(page.locator('#result-title')).toHaveText('Custom Pan 400 / Custom Pan 400 Bulk');
+  await expect(page.locator('#result .match__name').nth(2)).toHaveText('KODAK Professional BW400CN Film');
   await page.locator('#finder-q').fill('hp5 plus');
   await page.locator('.finder__item').first().getByRole('button', { name: 'Show barcode' }).click();
   await expect(page.locator('#result-title')).toHaveText('HP5 PLUS');

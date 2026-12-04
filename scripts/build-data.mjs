@@ -215,8 +215,9 @@ export async function buildData() {
  *
  * DX number tables for the DX Film Edge Decoder, transcribed from I3A, "DX Codes
  * for 135-Size Film", February 2008 (factual registry data; see data/README.md).
- * The community data is in dx-data-community.js. Its version is the build's,
- * the same in all three data files.
+ * The Big Film Database's rows are in dx-data-community.js and the custom
+ * films in dx-data-custom.js. Its version is the build's, the same in
+ * dx-data-community.js and dx-index.js.
  */
 `;
   const communityHeader = `/*
@@ -245,7 +246,7 @@ export async function buildData() {
  * The Big Film Database (dxdatabase) © 2018 by Dxdatabase,
  * https://github.com/dxdatabase/Open-source-film-database (commit ${communitySource.commit.slice(0, 7)}),
  * this whole file is under CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/.
- * Its version is the build's, the same in all three data files.
+ * Its version is the build's, the same in dx-data.js and dx-data-community.js.
  */
 `;
   const i3a = { source: I3A_SOURCE, sensitizers, part1, products, augmented };

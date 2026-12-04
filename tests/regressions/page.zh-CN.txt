@@ -2080,7 +2080,7 @@ AGFA AGFACHROME CTX100
 ，
 1994 至 1998，Made in Germany。
 暗盒编号 000570
-显示全部 12 条
+显示全部 12 种胶片
 在 The Big Film Database 上查看DX 3-9
 （在新标签页中打开）
 该网站有这些胶卷的图片。由社区维护。
@@ -2400,7 +2400,7 @@ code list: all / 3 / all: 7 rows
 +270	2007 起。
 +271	暗盒编号 015300
 +272	显示条码
-+273	再显示 18 条
++273	再显示 18 种胶片
 -6	至少输入两个字符。
 +280	@title 国际影像行业协会
 +281	@aria-label 显示条码：KODAK Professional PORTRA 100T Film
@@ -2556,7 +2556,7 @@ Ilford HP5 PLUS 400 HP5+ (Press or propack)
 由 Ilford ltd 生产，~1989 ? 起，Made in UK。
 备注：Sold by big "propack", 50 films, no individual box
 暗盒编号 017530
-显示全部 7 条
+显示全部 7 种胶片
 在 The Big Film Database 上查看DX 109-9
 （在新标签页中打开）
 该网站有这些胶卷的图片。由社区维护。
@@ -2743,7 +2743,7 @@ O.K. Gold Print 200
 Made In EC，经销商 Ok Foto Labor GmbH。
 备注：Agfacolor 200（可信度 3/4）
 暗盒编号 007537
-显示全部 10 条
+显示全部 10 种胶片
 在 The Big Film Database 上查看DX 47-1
 （在新标签页中打开）
 该网站有这些胶卷的图片。由社区维护。
@@ -3316,7 +3316,7 @@ Kodak Color Plus 200 Colorplus (Actual)
 由 Kodak Industrie 生产，No country of origin indicated on the box…，经销商 Kodak。
 备注：Similar to ProFoto (or VR200?)
 暗盒编号 512713、912714
-显示全部 10 条
+显示全部 10 种胶片
 在 The Big Film Database 上查看DX 79-7
 （在新标签页中打开）
 该网站有这些胶卷的图片。由社区维护。
@@ -3449,7 +3449,7 @@ Kodak Color Plus 200 Colorplus (Actual)
 由 Kodak Industrie 生产，No country of origin indicated on the box…，经销商 Kodak。
 备注：Similar to ProFoto (or VR200?)
 暗盒编号 512713、912714
-显示全部 10 条
+显示全部 10 种胶片
 在 The Big Film Database 上查看DX 79-7
 （在新标签页中打开）
 该网站有这些胶卷的图片。由社区维护。

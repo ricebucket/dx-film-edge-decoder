@@ -443,7 +443,7 @@
         return !first;
       });
       const rows = (entries, match) => entries.map((e) => ({ e, related: match < 10, match }));
-      // A database film's rows (ids), or a registry film; and the button used.
+      // A database or custom film's rows (ids), or a registry film; and the button used.
       const showRow = (e, button) => onShow({ part1: e.part1, part2: e.part2, frame: 1, half: false }, { kind: 'cassette', name: p.digits, ids: e.ids || [e.id], button });
       const item = ({ film, source, related }) => ui.filmItem(film, source, { related: related ? p.extractText : null, cassette: p.digits, dx: true, onShow: showRow });
       // All three lists before any is drawn: a later one can add cassette numbers to a film in an earlier one.

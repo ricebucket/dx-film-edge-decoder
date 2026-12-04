@@ -37,19 +37,29 @@ function places(text, isPage) {
   return ids;
 }
 
+/**
+ * Where the links and images of `file` lead within the project: each with
+ * its target as written, the file or folder it leads to, and the place named
+ * in it, if any.
+ */
+function leads(file, text) {
+  const targets = file.endsWith('.md')
+    ? [...text.matchAll(/\]\(([^)\s]+)\)/g)].map((m) => m[1])
+    : [...text.matchAll(/\s(?:href|src)="([^"]+)"/g)].map((m) => m[1]);
+  return targets
+    .filter((target) => !/^[a-z][\w+.-]*:|^\/\//i.test(target)) // not another site
+    .map((target) => {
+      const [, address, place] = /^([^#]*)(?:#(.*))?$/.exec(target);
+      const path = decodeURI(address.split('?')[0]);
+      return { target, to: path ? join(dirname(file), path) : file, place };
+    });
+}
+
 test('the links and images in the documentation and the pages lead to files that exist, and to places in them that exist', () => {
   const files = documents();
   const broken = [];
   for (const file of files) {
-    const text = readFileSync(join(ROOT, file), 'utf8');
-    const targets = file.endsWith('.md')
-      ? [...text.matchAll(/\]\(([^)\s]+)\)/g)].map((m) => m[1])
-      : [...text.matchAll(/\s(?:href|src)="([^"]+)"/g)].map((m) => m[1]);
-    for (const target of targets) {
-      if (/^[a-z][\w+.-]*:|^\/\//i.test(target)) continue; // another site
-      const [, address, place] = /^([^#]*)(?:#(.*))?$/.exec(target);
-      const path = decodeURI(address.split('?')[0]);
-      const to = path ? join(dirname(file), path) : file;
+    for (const { target, to, place } of leads(file, readFileSync(join(ROOT, file), 'utf8'))) {
       if (!existsSync(join(ROOT, to))) broken.push(`${file}: ${target}`);
       else if (place && /\.(md|html)$/.test(to) && !places(readFileSync(join(ROOT, to), 'utf8'), to.endsWith('.html')).has(decodeURIComponent(place))) {
         broken.push(`${file}: ${target}`);
@@ -58,6 +68,44 @@ test('the links and images in the documentation and the pages lead to files that
   }
   assert.ok(files.length > 20, `${files.length} files`);
   assert.deepEqual(broken, []);
+});
+
+/** A Chinese version: X.zh-CN.md beside X.md, and so for a page, a picture or a video. */
+const isChinese = (file) => /\.zh-CN\.\w+$/.test(file);
+
+/**
+ * Why a link from `file` to the file or folder `to` leads to the wrong
+ * language, or '' where it does not. A Chinese version leads to the Chinese
+ * version of what it links to wherever there is one, and to no folder whose
+ * README has one, as GitHub shows the English README there; no other file
+ * leads to a Chinese version. `has` says whether a file is there.
+ */
+function wrongLanguage(file, to, has) {
+  if (!isChinese(file)) return isChinese(to) ? `${file} leads to the Chinese ${to}` : '';
+  const chinese = to.replace(/\.(\w+)$/, '.zh-CN.$1');
+  if (!isChinese(to) && chinese !== to && has(chinese)) return `${file} leads to ${to}, though ${chinese} is there`;
+  if (has(`${to.replace(/[\\/]$/, '')}/README.zh-CN.md`)) return `${file} leads to the folder ${to}, whose README has a Chinese version`;
+  return '';
+}
+
+test('a Chinese version links to the Chinese version of a document, page, picture or video wherever there is one, and no other file links to a Chinese version', () => {
+  const files = documents();
+  assert.ok(files.filter(isChinese).length > 10, `${files.filter(isChinese).length} Chinese versions`);
+  const there = (path) => existsSync(join(ROOT, path));
+  assert.deepEqual(files.flatMap((file) => leads(file, readFileSync(join(ROOT, file), 'utf8')).map(({ to }) => wrongLanguage(file, to, there)).filter(Boolean)), []);
+  // What it finds, and what it lets pass.
+  const has = (path) => ['README.md', 'README.zh-CN.md', 'DEVELOPMENT.md', 'DEVELOPMENT.zh-CN.md', 'research/README.md', 'research/README.zh-CN.md', 'img/edge.svg', 'img/edge.zh-CN.svg', 'img/photo.jpg', 'LICENSE', 'site/index.html', 'site/sources.html', 'site/sources.zh-CN.html'].includes(path);
+  assert.equal(wrongLanguage('README.zh-CN.md', 'DEVELOPMENT.md', has), 'README.zh-CN.md leads to DEVELOPMENT.md, though DEVELOPMENT.zh-CN.md is there');
+  assert.equal(wrongLanguage('README.zh-CN.md', 'img/edge.svg', has), 'README.zh-CN.md leads to img/edge.svg, though img/edge.zh-CN.svg is there');
+  assert.equal(wrongLanguage('README.zh-CN.md', 'research/', has), 'README.zh-CN.md leads to the folder research/, whose README has a Chinese version');
+  assert.equal(wrongLanguage('README.md', 'DEVELOPMENT.zh-CN.md', has), 'README.md leads to the Chinese DEVELOPMENT.zh-CN.md');
+  assert.equal(wrongLanguage('site/sources.html', 'site/sources.zh-CN.html', has), 'site/sources.html leads to the Chinese site/sources.zh-CN.html');
+  for (const [file, to] of [
+    ['README.zh-CN.md', 'DEVELOPMENT.zh-CN.md'], ['README.zh-CN.md', 'README.zh-CN.md'], ['README.zh-CN.md', 'research/README.zh-CN.md'],
+    // Nothing Chinese to lead to: a picture with one version, a file without versions, the decoder's page.
+    ['README.zh-CN.md', 'img/photo.jpg'], ['README.zh-CN.md', 'LICENSE'], ['site/sources.zh-CN.html', 'site/index.html'],
+    ['README.md', 'DEVELOPMENT.md'], ['README.md', 'research/'], ['README.md', 'img/edge.svg'],
+  ]) assert.equal(wrongLanguage(file, to, has), '', `${file} to ${to}`);
 });
 
 test('a heading\'s place is named as GitHub names it', () => {

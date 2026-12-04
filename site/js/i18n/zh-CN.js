@@ -42,7 +42,7 @@
     "Show barcode":
       "显示条码",
     "Show {n} more":
-      "再显示 {n} 条",
+      "再显示 {n} 种胶片",
     "Nothing matches “{q}”.":
       "没有与“{q}”匹配的结果。",
     "Nothing matches “{q}”. Try fewer words, or part of the name.":
@@ -306,7 +306,7 @@
     "Listed by I3A for this Part 1 without a Part 2 number.":
       "I3A 在这个第 1 部分下列出了它，但没有给出第 2 部分编号。",
     "Show all {n}":
-      "显示全部 {n} 条",
+      "显示全部 {n} 种胶片",
     "Community-maintained.":
       "由社区维护。",
     "The parity check fails":

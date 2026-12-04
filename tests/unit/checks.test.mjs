@@ -78,8 +78,9 @@ test('check:styles reports a rule for a class nothing names, and a class set tha
       '// .in-comment is only named here',
       "el.setAttribute('class', 'by-attribute');",
     ].join('\n'),
-    // The film tables are data: a name there is no use of a class.
+    // The film tables are data: a name there is no use of a class. So are the custom films, whatever words a film added has.
     'site/js/dx-data.js': "const rows = ['dead-rule', 'set-in-page'];",
+    'site/js/dx-data-custom.js': "const data = { rows: [[1, 5, 1, 'hooked', 'added']] };",
     'tests/e2e/x.spec.cjs': "page.locator('.hooked-by-test');",
     'scripts/y.mjs': "page.locator('.cell');",
   });

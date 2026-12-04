@@ -786,12 +786,12 @@ export const MUTANTS = [
     fails: e2e('lookup', 'source letters has as much room on each side'),
   },
   {
-    name: 'the source tags are as wide as their own letters, so the names after them start at two places',
+    name: 'the source tags are as wide as their own letters, so the names after them start at different places',
     change: [['site/css/style.css', '  display: inline-block;\n  min-width: 3.2em;\n  margin-right: 8px;\n', '  display: inline-block;\n  margin-right: 8px;\n']],
     fails: e2e('site', 'source tags are one width'),
   },
   {
-    name: 'the letters of the narrower source tag stand at its left, not in its middle',
+    name: 'the letters of a narrower source tag stand at its left, not in its middle',
     change: [['site/css/style.css', '  text-decoration: none;\n  text-align: center;\n  vertical-align: 1px;\n', '  text-decoration: none;\n  vertical-align: 1px;\n']],
     fails: e2e('site', 'source tags are one width'),
   },
@@ -1059,6 +1059,31 @@ export const MUTANTS = [
     name: 'check:types passes over a setting the compiler does not know',
     change: [['scripts/check-types.mjs', 'if (!settings && Number(code) >= 2000', 'if (Number(code) >= 2000']],
     fails: unit('checks', 'check:types reports unused and unreached code'),
+  },
+  {
+    name: 'check:styles takes the words of the custom films for class names',
+    change: [['scripts/check-styles.mjs', 'dx-(data|data-community|data-custom|index)', 'dx-(data|data-community|index)']],
+    fails: unit('checks', 'check:styles reports a rule for a class nothing names'),
+  },
+  {
+    name: 'documents: the Chinese README links to the English DEVELOPMENT.md',
+    change: [['README.zh-CN.md', '](DEVELOPMENT.zh-CN.md)', '](DEVELOPMENT.md)']],
+    fails: unit('links', 'a Chinese version links to the Chinese version of a document, page, picture or video wherever there is one'),
+  },
+  {
+    name: 'documents: the English README links to the Chinese DEVELOPMENT.zh-CN.md',
+    change: [['README.md', '](DEVELOPMENT.md)', '](DEVELOPMENT.zh-CN.md)']],
+    fails: unit('links', 'no other file links to a Chinese version'),
+  },
+  {
+    name: 'Chinese: a text of the page gets a space before DX',
+    change: [['site/js/i18n/zh-CN.js', '没有记录这种胶片的DX码', '没有记录这种胶片的 DX码']],
+    fails: unit('i18n', 'no Chinese text of the page has a space between DX and a Chinese character'),
+  },
+  {
+    name: 'Chinese: a text of the page is left in English',
+    change: [['site/js/i18n/zh-CN.js', '    "Show barcode":\n      "显示条码",', '    "Show barcode":\n      "Show barcode",']],
+    fails: unit('i18n', 'every Chinese text of the page has a Chinese character'),
   },
 
   // ---- What GitHub runs (.github/workflows/tests.yml)
@@ -1371,8 +1396,43 @@ export const MUTANTS = [
   },
   {
     name: 'custom films: a line with more cells than the header is let through',
-    change: [['scripts/lib/custom-films.mjs', '    if (cells.length > COLUMNS.length) stop(', '    if (false) stop(']],
+    change: [['scripts/lib/custom-films.mjs', 'if (cells.length !== COLUMNS.length) stop(', 'if (cells.length < COLUMNS.length) stop(']],
     fails: unit('custom', 'a line it cannot use stops it, with the file and the line named'),
+  },
+  {
+    name: 'custom films: a line with fewer cells than the header is let through',
+    change: [['scripts/lib/custom-films.mjs', 'if (cells.length !== COLUMNS.length) stop(', 'if (cells.length > COLUMNS.length) stop(']],
+    fails: unit('custom', 'a line it cannot use stops it, with the file and the line named'),
+  },
+  {
+    name: 'custom films: a line of one cell does not say so',
+    change: [['scripts/lib/custom-films.mjs', "    if (cells.length === 1) stop('one cell only: cells are set apart by commas (,)');\n", '']],
+    fails: unit('custom', 'a line it cannot use stops it, with the file and the line named'),
+  },
+  {
+    name: 'custom films: a line that holds one empty quoted cell is read as no cell',
+    change: [['scripts/lib/custom-films.mjs', "[cells = ['']] = parseCsv(line);", '[cells] = parseCsv(line);']],
+    fails: unit('custom', 'a line it cannot use stops it, with the file and the line named'),
+  },
+  {
+    name: 'custom films: a quote after a space is taken as text, and a comma between such quotes ends the cell',
+    change: [['scripts/lib/custom-films.mjs', "      return 'a quote must follow the comma directly';", '      before += ch;']],
+    fails: unit('custom', 'a line it cannot use stops it, with the file and the line named'),
+  },
+  {
+    name: 'custom films: text after a closing quote joins the cell, its quotes gone',
+    change: [['scripts/lib/custom-films.mjs', "if (ch.trim() !== '') return 'text after", "if (false) return 'text after"]],
+    fails: unit('custom', 'a line it cannot use stops it, with the file and the line named'),
+  },
+  {
+    name: 'custom films: the spaces after a closing quote are refused',
+    change: [['scripts/lib/custom-films.mjs', "if (ch.trim() !== '') return 'text after", "if (true) return 'text after"]],
+    fails: unit('custom', 'a cell with a comma goes in quotes'),
+  },
+  {
+    name: 'custom films: a quote further into a cell is refused',
+    change: [['scripts/lib/custom-films.mjs', "} else if (ch === '\"' && before.trim() === '') {", "} else if (ch === '\"') {"]],
+    fails: unit('custom', 'a cell with a comma goes in quotes'),
   },
   {
     name: 'custom films: a quote that is not closed drops its line without a word',
@@ -1390,14 +1450,9 @@ export const MUTANTS = [
     fails: unit('custom', 'the same film twice stops it'),
   },
   {
-    name: 'custom films: the cells at the end of a line may not be left out',
-    change: [['scripts/lib/custom-films.mjs', 'if (cells.length > COLUMNS.length) stop(', 'if (cells.length !== COLUMNS.length) stop(']],
-    fails: unit('custom', 'the cells at the end of a line may be left out with their commas'),
-  },
-  {
     name: 'custom films: the spaces around a cell stay',
-    change: [['scripts/lib/custom-films.mjs', "(cells[i] || '').trim()", "(cells[i] || '')"]],
-    fails: unit('custom', 'the cells at the end of a line may be left out with their commas'),
+    change: [['scripts/lib/custom-films.mjs', '[name, cells[i].trim()]', '[name, cells[i]]']],
+    fails: unit('custom', 'a line has as many cells as the header, its empty cells too, and the spaces around a cell are dropped'),
   },
   {
     name: 'custom films: a comment is read as a film',
@@ -1445,6 +1500,11 @@ export const MUTANTS = [
     fails: unit('custom', 'the build stops at a line it cannot use, and names it'),
   },
   {
+    name: 'custom films: the lines a test adds join a last line that has no line break',
+    change: [['tests/unit/custom.test.mjs', "appendFileSync(file, `${readFileSync(file, 'utf8').endsWith('\\n') ? '' : '\\n'}${lines.map(", 'appendFileSync(file, `${lines.map(']],
+    fails: unit('custom', 'a film added after a last line without a line break is a line of its own'),
+  },
+  {
     name: 'custom films: a DX number left to the cassette number is not read from it',
     change: [['site/js/dx-lookup.js', 'const extract = part1 === -1 ? middleOf(full) : codec.dxExtract(part1, part2);', 'const extract = codec.dxExtract(part1, part2);']],
     fails: unit('custom', 'a custom film has the fields of a database row'),
@@ -1456,8 +1516,18 @@ export const MUTANTS = [
   },
   {
     name: 'custom films: byDx hands out the list it keeps',
-    change: [['site/js/dx-lookup.js', 'const customWith = (extract) => (customUnder.get(extract) || []).slice();', 'const customWith = (extract) => customUnder.get(extract) || [];']],
+    change: [['site/js/dx-lookup.js', 'const customWith = (extract) => ranked(customUnder.get(extract) || [], (c) => scoreOf(c));', "const customWith = (extract) => (customUnder.get(extract) || []).sort((a, b) => a.name.localeCompare(b.name, 'en') || a.record - b.record);"]],
     fails: unit('custom', 'byDx lists the custom films with a DX number'),
+  },
+  {
+    name: 'custom films: byDx lists them in the file’s order',
+    change: [['site/js/dx-lookup.js', 'const customWith = (extract) => ranked(customUnder.get(extract) || [], (c) => scoreOf(c));', 'const customWith = (extract) => (customUnder.get(extract) || []).slice();']],
+    fails: unit('custom', 'byDx lists the custom films with a DX number'),
+  },
+  {
+    name: 'custom films: ranked as the lookup is created, before the page is drawn',
+    change: [['site/js/dx-lookup.js', '    for (const e of custom) {', '    for (const e of ranked(custom, (c) => scoreOf(c))) {']],
+    fails: unit('custom', 'creating the lookup compares no names'),
   },
   {
     name: 'custom films: the cassette lookup takes every film of the DX number for the number looked up',
@@ -1673,6 +1743,11 @@ export const MUTANTS = [
     name: 'custom films: the browser tests run with the repository’s',
     change: [['playwright.config.cjs', "    env: { PORT: String(PORT), NO_CUSTOM_FILMS: '1' },", '    env: { PORT: String(PORT) },']],
     fails: unit('custom', 'the browser tests start that server so'),
+  },
+  {
+    name: 'custom films: the test of the page opened from disk runs with the repository’s',
+    change: [['tests/e2e/site.spec.cjs', '  await useCustomFilms(page);\n', '']],
+    fails: e2e('site', 'it also works opened straight from disk (file://)'),
   },
   {
     name: 'custom films: the lookups’ snapshot takes the repository’s',

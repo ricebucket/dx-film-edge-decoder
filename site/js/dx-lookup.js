@@ -385,14 +385,17 @@
     const augmentedAt = table(augmented);
     const customAt = table(custom);
     const cassetteRow = (ref) => (ref < 0 ? augmentedAt[-ref] : rowAt[ref]);
-    // The custom films by DX number, under each in the order of their own
-    // score, as the index lists the registry's and the database's rows.
+    // The custom films by DX number. A number's films are ranked when it is
+    // looked up, by their own score, as the index lists the registry's and
+    // the database's rows. They are few; ranking all of them here would
+    // have the page compare names by language before it is drawn, which is
+    // costly the first time a page does it.
     const customUnder = new Map();
-    for (const e of ranked(custom, (c) => scoreOf(c))) {
+    for (const e of custom) {
       if (!customUnder.has(e.extract)) customUnder.set(e.extract, []);
       customUnder.get(e.extract).push(e);
     }
-    const customWith = (extract) => (customUnder.get(extract) || []).slice();
+    const customWith = (extract) => ranked(customUnder.get(extract) || [], (c) => scoreOf(c));
 
     /** The rows `refs` lists under `key`, in its order: `refs` is sorted by keyOf. */
     function underKey(refs, key, keyOf, rowOf) {

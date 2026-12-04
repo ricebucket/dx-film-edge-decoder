@@ -12,7 +12,7 @@ const realIndex = require('../../site/js/dx-index.js');
 const names = (matches) => matches.map((m) => m.entry.name);
 // The page without custom films: tests/unit/custom.test.mjs tests those, on films of its own.
 const NO_CUSTOM = { build: '', rows: [] };
-// Fixtures as the build writes them: the two tables and their index, and no custom films.
+// Fixtures as the build writes them: the registry's table, the database's and their index, and no custom films.
 const built = (data, community) => [data, community, buildIndex(data, community), NO_CUSTOM];
 // The index lists rows by record number; the page ranks them when it shows them.
 const rankedNames = (rows) => createLookup.ranked(rows, (e) => createLookup.scoreOf(e)).map((e) => e.name);

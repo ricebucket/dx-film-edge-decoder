@@ -3,8 +3,9 @@
  *
  * DX number tables for the DX Film Edge Decoder, transcribed from I3A, "DX Codes
  * for 135-Size Film", February 2008 (factual registry data; see data/README.md).
- * The community data is in dx-data-community.js. Its version is the build's,
- * the same in all three data files.
+ * The Big Film Database's rows are in dx-data-community.js and the custom
+ * films in dx-data-custom.js. Its version is the build's, the same in
+ * dx-data-community.js and dx-index.js.
  */
 (function (root) {
   'use strict';

@@ -14,6 +14,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { COLUMNS, readCustomFilms } from '../../scripts/lib/custom-films.mjs';
+import { parseCsv } from '../../scripts/lib/csv.mjs';
 import { customFile } from '../../scripts/build-data.mjs';
 import { buildIndex } from '../../scripts/lib/dx-index.mjs';
 
@@ -24,8 +25,24 @@ const HEADER = COLUMNS.join(',');
 const FILE = join(ROOT, 'data', 'custom', 'films.csv');
 const FIXTURE = join(ROOT, 'tests', 'fixtures', 'custom-films.csv');
 
-/** The rows of films written as lines under the header. */
-const films = (...lines) => readCustomFilms([HEADER, ...lines].join('\n'));
+/**
+ * `line` with the empty cells at its end written out: a film's line has as
+ * many cells as the header, and the tests here write a line up to its last
+ * filled cell. A line that cannot be read, or has cells enough, stays as it is.
+ */
+const whole = (line) => {
+  let cells;
+  try {
+    [cells = ['']] = parseCsv(line);
+  } catch {
+    return line;
+  }
+  return line + ','.repeat(Math.max(0, COLUMNS.length - cells.length));
+};
+/** The rows of films written as lines under the header, each made whole. */
+const films = (...lines) => readCustomFilms([HEADER, ...lines.map(whole)].join('\n'));
+/** The rows of lines under the header, taken as they are written. */
+const asWritten = (...lines) => readCustomFilms([HEADER, ...lines].join('\n'));
 const names = (entries) => entries.map((e) => e.name);
 
 describe('the file of custom films (scripts/lib/custom-films.mjs)', () => {
@@ -55,13 +72,17 @@ describe('the file of custom films (scripts/lib/custom-films.mjs)', () => {
     assert.deepEqual(Object.keys(optional), COLUMNS.slice(3));
   });
 
-  test('the cells at the end of a line may be left out with their commas, and the spaces around a cell are dropped', () => {
-    const whole = films('5,1,A,Works,,,,,,,');
-    assert.deepEqual(films('5,1,A,Works'), whole);
-    assert.deepEqual(films('5,1,A,Works,,,'), whole);
-    assert.deepEqual(films(' 5 , 1 ,  A ,Works  '), whole);
+  test('a line has as many cells as the header, its empty cells too, and the spaces around a cell are dropped', () => {
+    const full = asWritten('5,1,A,Works,,,,,,,');
+    assert.deepEqual(full, [[1, 5, 1, 'A', 'Works', '', '', -1, '', '', '', '']]);
+    assert.deepEqual(asWritten(' 5 , 1 ,  A ,Works  , ,,,,,,  '), full);
     // Spaces inside a cell stay as typed.
     assert.equal(films('5,1,Pan  400')[0][3], 'Pan  400');
+    // The tests' own lines are made whole so, whatever their cells hold.
+    assert.equal(whole('5,1,A,Works'), '5,1,A,Works,,,,,,,');
+    assert.equal(whole('5,1,"Pan, 400",Works "East"'), '5,1,"Pan, 400",Works "East",,,,,,,');
+    assert.equal(whole('5,1,A,,,,,,,,,x'), '5,1,A,,,,,,,,,x');
+    assert.deepEqual(films('5,1,A,Works'), full);
   });
 
   test('a status is one of three, held as the database holds its own', () => {
@@ -70,7 +91,7 @@ describe('the file of custom films (scripts/lib/custom-films.mjs)', () => {
 
   test('a line that starts with # is a comment and an empty line is skipped: neither is built into the page, nor counted', () => {
     const plain = films('5,1,A', '5,2,B');
-    const text = ['# at the top: required are name and a DX number', '', HEADER, '# before the first', '5,1,A', '', '   ', '  # between two, with a comma, and "a quote', '5,2,B', '#5,3,C'].join('\n');
+    const text = ['# at the top: required are name and a DX number', '', HEADER, '# before the first', whole('5,1,A'), '', '   ', '  # between two, with a comma, and "a quote', whole('5,2,B'), '#5,3,C'].join('\n');
     assert.deepEqual(readCustomFilms(text), plain);
     // The page's file is the same with the comments or without.
     assert.equal(customFile(readCustomFilms(text)), customFile(plain));
@@ -83,6 +104,10 @@ describe('the file of custom films (scripts/lib/custom-films.mjs)', () => {
 
   test('a cell with a comma goes in quotes, and a quote in it is written twice', () => {
     assert.deepEqual(films('5,1,"Pan, 400","Works ""East"", Ltd",,"one, two"').map((row) => [row[3], row[4], row[6]]), [['Pan, 400', 'Works "East", Ltd', 'one, two']]);
+    // The spaces after a closing quote are dropped, as around every cell.
+    assert.deepEqual(films('5,1,"Pan, 400" ,"Works, Ltd"\t').map((row) => row.slice(3, 5)), [['Pan, 400', 'Works, Ltd']]);
+    // A quote further into a cell is the cell's own; a cell that starts with one is quoted whole, its quotes written twice.
+    assert.deepEqual(films('5,1,Pan 5" roll,Ilford "Pan" Works', '5,2,"""Lucky"" SHD 100"').map((row) => row.slice(3, 5)), [['Pan 5" roll', 'Ilford "Pan" Works'], ['"Lucky" SHD 100', '']]);
   });
 
   test('a line it cannot use stops it, with the file and the line named: nothing is guessed or corrected', () => {
@@ -127,16 +152,41 @@ describe('the file of custom films (scripts/lib/custom-films.mjs)', () => {
       ['5,1,A,,,,gone', 'status is "gone", not one of: on the market, possibly discontinued, discontinued'],
       ['5,1,A,,,,Discontinued', 'status is "Discontinued", not one of: on the market, possibly discontinued, discontinued'],
       ['5,1,A,,,,constructor', 'status is "constructor", not one of: on the market, possibly discontinued, discontinued'],
-      // More cells than the header.
+    ];
+    // Lines taken as they are written, with no cell added at their end.
+    const one = 'one cell only: cells are set apart by commas (,)';
+    const directly = 'a quote must follow the comma directly';
+    const after = 'text after the closing quote of a cell: a cell that starts with a quote is quoted whole, its quotes written twice';
+    const written = [
+      // Tabs, full-width commas or semicolons between the cells leave one cell, which is not "no name".
+      ['40\t2\tKonica SR-G 100\tKonica', one],
+      ['40，2，Konica SR-G 100，Konica', one],
+      ['40;2;Konica SR-G 100;Konica', one],
+      ['Konica SR-G 100', one],
+      ['""', one],
+      // More cells than the header, or fewer: a cell left out would move every cell after it.
       ['5,1,A,,,,,,,,,x', '12 cells, where the header has 11'],
       ['5,1,A,,,,,,,,,', '12 cells, where the header has 11'],
+      ['5,1,A,,,,,,,', '10 cells, where the header has 11'],
+      ['5,1,A,Works', '4 cells, where the header has 11'],
+      ['5,1', '2 cells, where the header has 11'],
+      // One full-width comma among the plain ones.
+      ['5,1,A，Works,,,,,,,', '10 cells, where the header has 11'],
       // A quote that is not closed: read on, it would swallow the lines after it.
-      ['5,1,"A', 'a quote is not closed'],
+      ['5,1,"A,,,,,,,,', 'a quote is not closed'],
+      // A quote after a space opens no cell: the comma between such quotes would end the cell.
+      ['5,1,A,B,,,,,, "Fuji, Japan",', directly],
+      ['5, 1, "Pan, 400",,,,,,,,', directly],
+      ['5,1,A,,,,, "1990, maybe",,', directly],
+      ['5,1, "Pan",,,,,,,,', directly],
+      // Text after a closing quote would join the cell, its quotes gone.
+      ['5,1,"Lucky" SHD 100,Lucky,,,,,,,', after],
+      ['5,1,"Pan" "400",,,,,,,,', after],
     ];
-    for (const [line, message] of cases) {
-      assert.throws(() => films(line), { message: `films.csv line 2: ${message}` }, line);
+    for (const [line, message] of [...cases.map(([short, message]) => [whole(short), message]), ...written]) {
+      assert.throws(() => asWritten(line), { message: `films.csv line 2: ${message}` }, line);
       // The line's own number, whatever comments and empty lines stand above it; and the file as named.
-      assert.throws(() => readCustomFilms(['# a comment', '', HEADER, '', '# another', '5,2,Fine', line].join('\r\n'), 'other.csv'), { message: `other.csv line 7: ${message}` }, line);
+      assert.throws(() => readCustomFilms(['# a comment', '', HEADER, '', '# another', whole('5,2,Fine'), line].join('\r\n'), 'other.csv'), { message: `other.csv line 7: ${message}` }, line);
     }
   });
 
@@ -159,7 +209,7 @@ describe('the file of custom films (scripts/lib/custom-films.mjs)', () => {
     assert.throws(() => readCustomFilms(HEADER.replace('part1,part2', 'part2,part1')), must(1));
     assert.throws(() => readCustomFilms(`${HEADER},source`), must(1));
     assert.throws(() => readCustomFilms(HEADER.replace(',distributor', '')), must(1));
-    assert.deepEqual(readCustomFilms(`${HEADER.replaceAll(',', ', ')}\n5,1,A`), films('5,1,A'));
+    assert.deepEqual(readCustomFilms(`${HEADER.replaceAll(',', ', ')}\n${whole('5,1,A')}`), films('5,1,A'));
     assert.deepEqual(readCustomFilms(HEADER), []);
   });
 
@@ -171,7 +221,7 @@ describe('the file of custom films (scripts/lib/custom-films.mjs)', () => {
     assert.ok(comment.every((line) => line.startsWith('#')), 'above the header, only a comment');
     const text = comment.map((line) => line.slice(1)).join(' ').replace(/\s+/g, ' ');
     assert.match(text, /Required in every line: name, and the film's DX number, written either as part1 and part2 or as cassette, whose middle four digits give it\./);
-    assert.match(text, /Every other cell may stay empty, and the empty cells at the end of a line may be left out with their commas\./);
+    assert.match(text, /Every other cell may stay empty, but its comma stays: every line has as many cells as the header\./);
     assert.match(text, /A line that starts with # is a comment: it is not built into the page\./);
     // Each column on a line of its own (the two years on one), in the header's order.
     const listed = comment.filter((line) => /^# {3}\S/.test(line)).flatMap((line) => line.slice(1).trim().split(/ {2,}/)[0].split(', '));
@@ -208,15 +258,19 @@ describe('the page’s file of custom films (site/js/dx-data-custom.js)', () => 
 
   // The build on a copy of its scripts, the page's scripts and files it needs, and the data, with
   // `lines` added to the file of custom films (under the project's package.json, so that Node
-  // loads the page's scripts as in the repository).
-  const withBuild = (lines, use) => {
+  // loads the page's scripts as in the repository). `text`: a file of the test's own to add them
+  // to, in place of the repository's.
+  const withBuild = (lines, use, text) => {
     const dir = mkdtempSync(join(tmpdir(), 'dx-custom-'));
     try {
       cpSync(join(ROOT, 'package.json'), join(dir, 'package.json'));
       for (const file of ['build-data.mjs', 'lib/csv.mjs', 'lib/dx-index.mjs', 'lib/custom-films.mjs', 'lib/main.mjs']) cpSync(join(ROOT, 'scripts', file), join(dir, 'scripts', file));
       for (const file of ['dx-codec.js', 'dx-lookup.js', 'dx-data.js', 'dx-data-community.js', 'dx-index.js', 'dx-data-custom.js']) cpSync(join(ROOT, 'site', 'js', file), join(dir, 'site', 'js', file));
       cpSync(join(ROOT, 'data'), join(dir, 'data'), { recursive: true });
-      appendFileSync(join(dir, 'data', 'custom', 'films.csv'), lines.map((line) => `${line}\n`).join(''));
+      const file = join(dir, 'data', 'custom', 'films.csv');
+      if (text !== undefined) writeFileSync(file, text);
+      // On lines of their own, whether or not the file ends with a line break.
+      appendFileSync(file, `${readFileSync(file, 'utf8').endsWith('\n') ? '' : '\n'}${lines.map((line) => `${line}\n`).join('')}`);
       return use(dir, (...args) => spawnSync(process.execPath, [join(dir, 'scripts', 'build-data.mjs'), ...args], { encoding: 'utf8' }));
     } finally {
       rmSync(dir, { recursive: true, force: true });
@@ -224,11 +278,12 @@ describe('the page’s file of custom films (site/js/dx-data-custom.js)', () => 
   };
 
   test('the build stops at a line it cannot use, and names it', () => {
-    const last = readFileSync(FILE, 'utf8').split('\n').length - 1; // the file ends with a line break
-    withBuild(['# a film without a name', '5,1'], (dir, build) => {
+    withBuild(['# a film without a name', whole('5,1')], (dir, build) => {
+      // The line's own number in the file, whatever stands above it.
+      const line = readFileSync(join(dir, 'data', 'custom', 'films.csv'), 'utf8').split('\n').lastIndexOf(whole('5,1')) + 1;
       for (const run of [build('--check'), build()]) {
         assert.equal(run.status, 1, run.stdout);
-        assert.equal(run.stderr.trim(), `films.csv line ${last + 2}: no name`);
+        assert.equal(run.stderr.trim(), `films.csv line ${line}: no name`);
       }
       // Nothing was written.
       assert.equal(readFileSync(join(dir, 'site', 'js', 'dx-data-custom.js'), 'utf8'), readFileSync(join(ROOT, 'site', 'js', 'dx-data-custom.js'), 'utf8'));
@@ -237,7 +292,7 @@ describe('the page’s file of custom films (site/js/dx-data-custom.js)', () => 
 
   test('a film added leaves the page’s file out of date until the build runs, which then changes that file alone', () => {
     const others = ['dx-data.js', 'dx-data-community.js', 'dx-index.js'];
-    withBuild(['# a film of the test’s own', '126,3,Test Film 200,Test Works'], (dir, build) => {
+    withBuild(['# a film of the test’s own', whole('126,3,Test Film 200,Test Works')], (dir, build) => {
       const check = build('--check');
       assert.equal(check.status, 1, check.stdout);
       assert.equal(check.stderr.trim(), 'Out of date: site/js/dx-data-custom.js; run `npm run build:data`.');
@@ -249,6 +304,16 @@ describe('the page’s file of custom films (site/js/dx-data-custom.js)', () => 
       assert.deepEqual(built.rows[before], [before + 1, 126, 3, 'Test Film 200', 'Test Works', '', '', -1, '', '', '', '']);
       assert.doesNotMatch(readFileSync(join(dir, 'site', 'js', 'dx-data-custom.js'), 'utf8'), /of the test’s own/);
     });
+  });
+
+  test('a film added after a last line without a line break is a line of its own: the film before it is built as written', () => {
+    // A file of the test's own, as an editor leaves it that ends no file with a line break.
+    const text = `${HEADER}\n${whole('5,1,Last Film 100,Works,,a note')}`;
+    withBuild(['# a film of the test’s own', whole('126,3,Test Film 200,Test Works')], (dir, build) => {
+      assert.equal(build().status, 0);
+      const built = createRequire(join(dir, 'site', 'js', 'test.cjs'))('./dx-data-custom.js');
+      assert.deepEqual(built.rows, [[1, 5, 1, 'Last Film 100', 'Works', '', 'a note', -1, '', '', '', ''], [2, 126, 3, 'Test Film 200', 'Test Works', '', '', -1, '', '', '', '']]);
+    }, text);
   });
 });
 
@@ -302,6 +367,27 @@ describe('lookups of custom films', () => {
     lookup.byDx(5, 1).custom.length = 0;
     assert.equal(lookup.byDx(5, 1).custom.length, 3);
     assert.deepEqual(names(lookup.custom), ['Custom D', 'Custom B', 'Custom C', 'Custom A']);
+  });
+
+  test('creating the lookup compares no names: a DX number’s custom films are ranked when the number is looked up', () => {
+    // The first comparison of names by language is costly in a page (Chromium sets it up then),
+    // and the page creates the lookup before it is drawn.
+    const compare = String.prototype.localeCompare;
+    let compared = 0;
+    String.prototype.localeCompare = function counted(...args) {
+      compared++;
+      return compare.apply(this, args);
+    };
+    try {
+      const lookup = lookupWith('5,1,Custom D', '5,1,Custom B', '5,2,Custom C', '5,1,Custom A', '5,2,Custom E', '5,3,Custom F');
+      assert.equal(compared, 0);
+      // Ranked all the same, by name, and that is where names are compared.
+      assert.deepEqual(names(lookup.byDx(5, 1).custom), ['Custom A', 'Custom B', 'Custom D']);
+      assert.deepEqual(names(lookup.byDx(5, 2).custom), ['Custom C', 'Custom E']);
+      assert.ok(compared > 0);
+    } finally {
+      String.prototype.localeCompare = compare;
+    }
   });
 
   test('byCassette lists them by their own cassette number: the same, the same but for the last digit, the same middle four digits, or none', () => {
@@ -364,7 +450,7 @@ describe('lookups of custom films', () => {
     assert.equal(lookup.byId('c-1').name, 'First');
     assert.equal(lookup.byId('c-2').name, 'Second');
     for (const id of ['c-0', 'c-3', 'c-01', 'C-1', 'c-', 'c1', 'custom-1']) assert.equal(lookup.byId(id), null, id);
-    // The sources' rows as before.
+    // The registry's and the database's rows as before.
     assert.equal(lookup.byId('i3a-1').name, 'ACME Color 200');
     assert.equal(lookup.byId('bfd-2').name, 'Loose Brand 200');
   });

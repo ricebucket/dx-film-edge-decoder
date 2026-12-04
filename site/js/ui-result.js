@@ -131,9 +131,9 @@
 
   /**
    * Which source an entry comes from, said before its name: the films of all
-   * are in one list. Three letters for a source, and C for a custom film, the
-   * same in every language, whose tip is the full name; The Big Film
-   * Database's is English on every page.
+   * are in one list. Three letters for the registry and for the database, and
+   * C for a custom film, the same in every language; their tip says what they
+   * stand for, and The Big Film Database's is English on every page.
    */
   function sourceTag(source) {
     if (source === 'i3a') return h('abbr', { class: 'source-tag source-tag--i3a', title: t('International Imaging Industry Association') }, 'I3A');

@@ -115,7 +115,8 @@ test('the repository’s own custom films load in the page, however many they ar
   // The page has started: the code list is built last.
   await expect(page.locator('#reference-ui .assign-table')).toBeVisible();
   const count = await page.evaluate(() => window.DX.customData.rows.length);
-  expect(count).toBe(JSON.parse(/^ {2}const data = (.*);$/m.exec(file)[1]).rows.length);
+  // As many as the file has when Node loads it: its text is not taken apart here, whatever a cell holds.
+  expect(count).toBe(require('../../site/js/dx-data-custom.js').rows.length);
   const lost = await page.evaluate(() => {
     const { createLookup, data, communityData, index, customData } = window.DX;
     const lookup = createLookup(data, communityData, index, customData);

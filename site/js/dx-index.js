@@ -9,7 +9,7 @@
  * The Big Film Database (dxdatabase) © 2018 by Dxdatabase,
  * https://github.com/dxdatabase/Open-source-film-database (commit 9aa3890),
  * this whole file is under CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/.
- * Its version is the build's, the same in all three data files.
+ * Its version is the build's, the same in dx-data.js and dx-data-community.js.
  */
 (function (root) {
   'use strict';

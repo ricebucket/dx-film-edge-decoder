@@ -3,7 +3,7 @@
 // the screenshots (scripts/screenshots.mjs), run it after visible changes to
 // what they show, and watch the results before committing them.
 //
-// The videos show the page in use, in under 40 seconds: copying the barcode
+// The videos show the page in use: copying the barcode
 // of a black-and-white film onto the strip, one bar missed, taking the
 // correction offered, then, on a fresh page switched to the dark theme,
 // reading the sample photo of a color negative and using its code. The
@@ -20,9 +20,9 @@
 //
 // Needs Playwright with Chromium, installed outside this repository; see
 // scripts/run-e2e.mjs. Everything is found by ids, classes, cell numbers and
-// film names, never by the interface's words, so every language plays the
-// same steps. All the videos are recorded at once, in about a minute; the
-// pointer moves by the clock, so the demo keeps its pace on a busy machine.
+// DX numbers, never by the interface's words, so every language plays the
+// same steps. All the videos are recorded at once; the pointer moves by the
+// clock, so the demo keeps its pace on a busy machine.
 
 import { writeFileSync } from 'node:fs';
 import { mkdtemp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
@@ -51,9 +51,11 @@ const H264 = { codec: 'avc1.640028', bitrate: 4_000_000, keyEvery: 2 * FPS };
 // (28–31) are already on the strip; these are the bars in between, without
 // cell 8's, which the demo misses on purpose, as if cells 7 and 8 were read
 // as one wide bar. HP5 PLUS is then the one listed film a one-bar
-// correction gives.
+// correction gives. The demo takes the correction by the DX number it
+// gives, not by the film's name: a custom film with that number would be
+// named in its place.
 const BARS = [7, 10, 11, 13, 15, 18, 21, 22, 27];
-const COPIED = { dx: '109-9', film: 'HP5 PLUS' }; // as the I3A list writes it, in every language
+const COPIED = { dx: '109-9' };
 const LOOK = (value) => `[data-control="look"] [data-value="${value}"]`;
 
 // What the videos show: the file they are saved as (without shape, language
@@ -241,7 +243,7 @@ async function play(page, { scrollPhoto = true } = {}) {
   // The parity check fails: the result says so and offers one-bar corrections.
   await show(page, 'fixes');
   await wait(page, HOLD.problem);
-  await me.click(page.locator('#result .fix').filter({ hasText: COPIED.film }).first(), { ms: 600, after: 900 });
+  await me.click(page.locator('#result .fix').filter({ has: page.locator('.fix__what', { hasText: COPIED.dx }) }), { ms: 600, after: 900 });
 
   // Corrected: the strip, and the film it names.
   await show(page, 'film');
@@ -458,7 +460,7 @@ async function main() {
   try {
     await mkdir(join(ROOT, dirname(DEMO.file)), { recursive: true });
     // Each video plays the demo in real time, so they are all recorded at
-    // once, each in a browser context of its own: about a minute in all.
+    // once, each in a browser context of its own.
     const jobs = (await languages()).flatMap((lang) => {
       const suffix = lang === 'en' ? '' : `.${lang}`;
       const webm = `${DEMO.file}${suffix}.webm`;
@@ -474,7 +476,7 @@ async function main() {
             const seconds = await recordMp4(browser, lang, join(ROOT, vertical), shots);
             console.log(`wrote ${vertical} (${seconds.toFixed(1)} s)`);
           } finally {
-            await rm(shots, { recursive: true, force: true }); // its frames, a few hundred MB
+            await rm(shots, { recursive: true, force: true }); // its frames
           }
         },
       ];

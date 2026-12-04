@@ -650,7 +650,7 @@ test('the cassette helper lists the films of the registry and the database toget
   expect(wrong).toEqual([]);
 });
 
-test('a film’s source stands before its name as three letters, whose tip is the source’s full name', async ({ page }) => {
+test('a registry or database film’s source stands before its name as three letters, whose tip is the source’s full name', async ({ page }) => {
   // Every row of the three lists, as its place on the page: the letters, their tip, and where they stand against the name.
   const rows = () => page.locator('#result .match, #finder-ui .match, .cassette__result .match').evaluateAll((items) => items.filter((li) => li.getClientRects().length).map((li) => {
     const title = li.querySelector('.match__title');

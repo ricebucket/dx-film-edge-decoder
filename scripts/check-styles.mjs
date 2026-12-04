@@ -24,8 +24,9 @@ import { isMain } from './lib/main.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const NAME = /-?[_a-zA-Z][\w-]*/g;
-// The film tables: data, with no class names of the page in them.
-const DATA = /(^|[\\/])dx-(data|data-community|index)\.js$/;
+// The film tables, the custom films' among them: data, with no class names
+// of the page in them.
+const DATA = /(^|[\\/])dx-(data|data-community|data-custom|index)\.js$/;
 
 const filesIn = (root, dir, kinds) => {
   try {

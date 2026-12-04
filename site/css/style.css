@@ -1994,11 +1994,11 @@ h1 {
   color: var(--ink-2);
 }
 
-/* Where a film comes from, before its name: three letters on a soft gray
-   tint, squarer than the status pills and with no outline, which would read
-   as a button. Their tip is the source's full name. Both boxes are one width,
-   as wide as the wider letters need, so that the names after them start at
-   one place. */
+/* Where a film comes from, before its name: its source's letters (I3A, BFD,
+   or C for a custom film) on a soft gray tint, squarer than the status pills
+   and with no outline, which would read as a button. Their tip says what they
+   stand for. Every box is one width, as wide as the widest letters need, so
+   that the names after them start at one place. */
 .source-tag {
   display: inline-block;
   min-width: 3.2em;
