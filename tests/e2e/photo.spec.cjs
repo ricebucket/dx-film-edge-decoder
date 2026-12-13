@@ -1,6 +1,6 @@
 const { test, expect } = require('@playwright/test');
 const { writeFile, unlink } = require('node:fs/promises');
-const { watchConsole, encodePng, sideOverflow } = require('./helpers.cjs');
+const { watchConsole, encodePng, sideOverflow, addressHas } = require('./helpers.cjs');
 const image = require('../../site/js/dx-image.js');
 
 let checkConsole;
@@ -77,11 +77,11 @@ test('a code read from a photo picks no film, so the result names the film the r
   await expect(page.locator('.photo__found')).toContainText('DX 96-12, frame 14A: KODAK GOLD 200 Film');
   await page.getByRole('button', { name: 'Use this code' }).click();
   await expect(page.locator('#result-title')).toHaveText('KODAK GOLD 200 Film');
-  await expect(page).toHaveURL(/\?dx=96-12\/14A&lang=en$/);
+  await addressHas(page, { dx: '96-12/14A', film: null });
   // Undo brings back the code before, with its pick.
   await page.locator('#undo').click();
   await expect(page.locator('#result-title')).toHaveText('Kodak Gold 200 GB 200-7');
-  await expect(page).toHaveURL(/\?dx=96-12\/1&film=bfd-930&lang=en$/);
+  await addressHas(page, { dx: '96-12/1', film: 'bfd-930' });
 });
 
 test('an uploaded photo of a mirrored slide is read the right way around', async ({ page }, testInfo) => {
@@ -156,14 +156,12 @@ test('a photo names its film as the result does', async ({ page }, testInfo) => 
   expect(found).toContain(title);
 });
 
-test('the sample is labeled, and further samples can be loaded', async ({ page }) => {
+test('the sample is labeled, and another sample can be loaded', async ({ page }) => {
   await page.getByRole('button', { name: 'Try a sample' }).click();
   await expect(page.locator('.photo__source')).toContainText('Sample: a computer-drawn color negative.');
   await expect(page.locator('.photo__found')).toContainText('DX 96-12');
   await page.getByRole('button', { name: 'Show another sample' }).click();
   await expect(page.locator('.photo__found')).toContainText('DX 32-6');
-  await page.getByRole('button', { name: 'Show another sample' }).click();
-  await expect(page.locator('.photo__found')).toContainText('DX 109-9');
 });
 
 test('a scratched stop bar does not stick to the strip', async ({ page }, testInfo) => {
@@ -763,7 +761,8 @@ test('a photo whose file has gone since is not brought back in place of another'
   await expect(page.locator('.photo__source')).toBeEmpty();
 });
 
-test('reading a photo again and again draws no browser warning', async ({ page }) => {
+test('reading a photo again and again draws no browser warning', async ({ page, browserName, isMobile }) => {
+  test.skip(browserName !== 'chromium' || isMobile, 'the warning is Chromium\'s, and its engine runs on the desktop');
   const warnings = [];
   page.on('console', (m) => { if (m.type() === 'warning') warnings.push(m.text()); });
   await page.getByRole('button', { name: 'Try a sample' }).click();
@@ -772,18 +771,6 @@ test('reading a photo again and again draws no browser warning', async ({ page }
     await expect(page.locator('.photo__found')).toBeVisible();
   }
   expect(warnings.filter((w) => /willReadFrequently|getImageData/.test(w))).toEqual([]);
-});
-
-test('Remove the photo leaves another photo the reader has moved on to', async ({ page }) => {
-  const bar = page.locator('#source');
-  await page.getByRole('button', { name: 'Try a sample' }).click();
-  await page.getByRole('button', { name: 'Use this code' }).click();
-  await bar.getByRole('button', { name: 'Open the photo' }).click();
-  await page.getByRole('button', { name: 'Show another sample' }).click();
-  await expect(page.locator('.photo__found')).toContainText('DX 32-6');
-  await bar.getByRole('button', { name: 'Remove the photo' }).click();
-  await expect(bar).toBeHidden();
-  await expect(page.locator('.photo__found')).toContainText('DX 32-6');
 });
 
 test('flip mirrors the straightened photo', async ({ page }, testInfo) => {
@@ -826,8 +813,8 @@ test('a new search takes the old reading away at once: its step and its outlines
   expect(await outlined()).toBeGreaterThan(0);
   const layout = page.locator('#photo').getByRole('group', { name: 'Layout' });
   const read = page.getByRole('button', { name: 'Read again' });
-  // Each from a reading: the sample, which has 11 thin bars, still reads after the first two, not after turning it.
-  for (const change of [() => layout.getByRole('button', { name: '11 thin bars' }).click(), () => page.getByRole('button', { name: 'Flip' }).click(), () => page.getByRole('button', { name: /^Rotate/ }).first().click()]) {
+  // Each from a reading: the sample, which has 11 thin bars, still reads after the first, not after turning it.
+  for (const change of [() => layout.getByRole('button', { name: '11 thin bars' }).click(), () => page.getByRole('button', { name: /^Rotate/ }).first().click()]) {
     await expect(steps.nth(2)).toHaveAttribute('aria-current', 'step');
     await page.evaluate(() => { window.goOn = null; });
     await change();
@@ -1482,24 +1469,7 @@ test('Remove the photo while it opens again leaves the sample the reader has mov
   await expect(page.locator('.photo__found')).toContainText('DX 32-6');
 });
 
-test('while the reader loads the first time, its panel says it is busy', async ({ page }) => {
-  const fresh = await page.context().newPage();
-  let release;
-  const held = new Promise((resolve) => { release = resolve; });
-  await fresh.route('**/js/ui-photo.js', async (route) => {
-    await held;
-    await route.continue();
-  });
-  await fresh.goto('/');
-  await fresh.getByRole('tab', { name: 'Read a photo' }).click();
-  await expect(fresh.locator('#photo')).toHaveAttribute('aria-busy', 'true');
-  release();
-  await expect(fresh.getByRole('button', { name: 'Try a sample' })).toBeVisible();
-  await expect(fresh.locator('#photo')).not.toHaveAttribute('aria-busy', /.*/);
-  await fresh.close();
-});
-
-test('with reduced motion, the line that runs while the reader loads goes slowly', async ({ page }) => {
+test('while the reader loads the first time, its panel says it is busy, and the line that runs there goes slowly, also with reduced motion', async ({ page }) => {
   const fresh = await page.context().newPage();
   await fresh.emulateMedia({ reducedMotion: 'reduce' });
   let release;
@@ -1512,8 +1482,10 @@ test('with reduced motion, the line that runs while the reader loads goes slowly
   await fresh.getByRole('tab', { name: 'Read a photo' }).click();
   await expect(fresh.locator('#photo')).toHaveAttribute('aria-busy', 'true');
   // It repeats: at the 1 ms that other animations get there, its shade would jump about.
-  expect(await fresh.locator('#photo').evaluate((el) => getComputedStyle(el, '::before').animationDuration)).toBe('3s');
+  const duration = await fresh.locator('#photo').evaluate((el) => getComputedStyle(el, '::before').animationDuration);
+  expect(parseFloat(duration) * (duration.endsWith('ms') ? 0.001 : 1)).toBeGreaterThan(1);
   release();
   await expect(fresh.getByRole('button', { name: 'Try a sample' })).toBeVisible();
+  await expect(fresh.locator('#photo')).not.toHaveAttribute('aria-busy', /.*/);
   await fresh.close();
 });

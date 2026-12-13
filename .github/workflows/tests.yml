@@ -26,7 +26,8 @@ jobs:
   # parts, and on the iPhone only the tests tagged @phone, which work
   # differently on a phone or run only there (tests/unit/e2e-tags.test.mjs
   # checks the tags). The Android phone is not run here: it is Chromium, as
-  # the desktop is. `npm run test:e2e` elsewhere runs every test on all three.
+  # the desktop is. `npm run test:e2e` elsewhere runs every test on the
+  # desktop and the iPhone, and the tests tagged @phone on the Android phone.
   browser:
     name: Browser tests (${{ matrix.name }})
     runs-on: ubuntu-latest

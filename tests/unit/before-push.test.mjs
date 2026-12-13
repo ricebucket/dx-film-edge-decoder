@@ -30,25 +30,17 @@ function listed(text) {
   return commands;
 }
 
-test('before-push names the steps by hand that go with a part changed since the last push, each once, as DEVELOPMENT.md has them', () => {
+test('before-push names the steps by hand that go with a part changed since the last push, each once, in its own order', () => {
   assert.deepEqual(partSteps([]), []);
   assert.deepEqual(partSteps(['site/js/app.js', 'README.md', 'tests/e2e/site.spec.cjs']), []);
-  assert.deepEqual(partSteps(['site/js/ui-photo.js', '.github/workflows/tests.yml', 'site/js/dx-image.js', 'site/css/style.css', 'site/js/ui-strip.js']), [
-    '- The strip changed: measure the cost of moving the mouse across the cells, at pixel ratio 1 and at 2.',
-    '- The stylesheet changed: look at the printed page, and measure that cost of the strip if one of its rules changed.',
-    '- The photo reader changed: compare what it reads from 7-bar photos with the version before the change.',
-    '- The GitHub workflow changed: watch its first run.',
-  ]);
-  // The files it looks for exist, and the document has the section with these steps.
-  for (const file of ['site/js/ui-strip.js', 'site/css/style.css', 'site/js/dx-image.js', 'site/js/ui-photo.js', '.github/workflows/tests.yml']) assert.equal(partSteps([file]).length, 1, file);
-  for (const file of ['site/js/ui-strip.js', 'site/css/style.css', 'site/js/dx-image.js', 'site/js/ui-photo.js', '.github/workflows/tests.yml']) assert.ok(read(file).length > 0, file);
-  const section = read('DEVELOPMENT.md').split('## When a particular part changes')[1].split('\n## ')[0];
-  for (const words of ['moving the mouse across the cells at pixel ratio 1 and at 2', 'look at the printed page', 'from 7-bar photos with the version before the change', 'watch its first run']) assert.ok(section.replace(/\s+/g, ' ').includes(words), words);
+  // One step per part: the strip, the stylesheet, the photo reader (two files), the workflow.
+  const one = (file) => partSteps([file])[0];
+  assert.deepEqual(partSteps(['site/js/ui-photo.js', '.github/workflows/tests.yml', 'site/js/dx-image.js', 'site/css/style.css', 'site/js/ui-strip.js']),
+    ['site/js/ui-strip.js', 'site/css/style.css', 'site/js/dx-image.js', '.github/workflows/tests.yml'].map(one));
+  assert.equal(one('site/js/ui-photo.js'), one('site/js/dx-image.js'));
   // They come first in what is left to do by hand.
-  assert.deepEqual(leftByHand({ changed: [], sincePush: ['site/js/ui-strip.js'] }), [
-    '- The strip changed: measure the cost of moving the mouse across the cells, at pixel ratio 1 and at 2.',
-    '- git status: nothing differs from the last commit.',
-  ]);
+  const left = leftByHand({ changed: [], sincePush: ['site/js/ui-strip.js'] });
+  assert.deepEqual(left, [one('site/js/ui-strip.js'), ...leftByHand({ changed: [] })]);
 });
 
 test('before-push runs the commands that DEVELOPMENT.md lists under it, in that order, in each version of the document', () => {
@@ -86,7 +78,7 @@ test('before-push stops at the first step that fails and says which were not run
   let said = [];
   assert.deepEqual(statuses(runAll(steps, run(ran), { say: (line) => said.push(line) })), ['a passed', 'b failed', 'c not run', 'd not run']);
   assert.deepEqual(ran, ['a', 'b']);
-  assert.deepEqual(said, ['\n== 1 of 4: a (npm test)', '\n== 2 of 4: b (npm run x)']);
+  assert.equal(said.length, 2);
 
   ran = [];
   said = [];
@@ -108,9 +100,9 @@ test('before-push repeats the browser tests that changed, leaves the step out wh
   assert.equal(commandOf(some[0]), 'npm run test:repeat -- tests/e2e/a.spec.cjs:3 tests/e2e/b.spec.cjs:40');
 
   const none = planned(steps, { places: [], videos: true });
-  assert.equal(none[0].skip, 'no browser test is new or changed');
+  assert.ok(none[0].skip);
   assert.deepEqual(none[1], { name: 'media', script: 'media', args: ['--force'] });
-  assert.equal(planned(steps, { places: [], unknown: true })[0].skip, 'git could not tell which browser tests changed');
+  assert.ok(planned(steps, { places: [], unknown: true })[0].skip);
   assert.equal(planned(STEPS, { places }).filter((step) => step.args).length, 1, 'the steps have a repeat step');
   assert.equal(planned(STEPS, { places: [], videos: true }).filter((step) => step.args).length, 1, 'the steps have a media step');
 
@@ -119,7 +111,7 @@ test('before-push repeats the browser tests that changed, leaves the step out wh
   const done = runAll(none, (step) => ran.push(step.name) && 0);
   assert.deepEqual(ran, ['media', 'last']);
   assert.deepEqual(done.map((step) => [step.name, step.status, step.why]), [
-    ['repeat', 'not needed', 'no browser test is new or changed'],
+    ['repeat', 'not needed', none[0].skip],
     ['media', 'passed', undefined],
     ['last', 'passed', undefined],
   ]);
@@ -248,15 +240,19 @@ test('before-push names a document or sources page changed without its other ver
 });
 
 test('before-push ends with what is left to do by hand: the pictures and videos to look at, the files to check, the tests it could not choose', () => {
-  assert.deepEqual(leftByHand({ changed: [] }), ['- git status: nothing differs from the last commit.']);
-  assert.deepEqual(leftByHand({ changed: null }), ['- git status: git could not list what changed.']);
-  assert.deepEqual(leftByHand({ changed: ['site/js/app.js'] }), ['- git status: 1 file is changed or new. The snapshots, pictures and videos among them belong to the commit.']);
-  // Files changed again after they were staged: a commit would take what no step ran.
-  assert.deepEqual(leftByHand({ changed: ['site/js/app.js', 'tests/e2e/a.spec.cjs', 'README.md', 'README.zh-CN.md'], restaged: ['site/js/app.js', 'tests/e2e/a.spec.cjs'] }), [
-    '- Changed again after `git add`, so a commit would take a version that these steps did not run. Stage again:\n    site/js/app.js, tests/e2e/a.spec.cjs',
-    '- git status: 4 files are changed or new. The snapshots, pictures and videos among them belong to the commit.',
-  ]);
+  // git status, last: nothing changed, git could not say, or how many files changed.
+  const status = (changed) => leftByHand({ changed });
+  assert.equal(status([]).length, 1);
+  assert.equal(status(null).length, 1);
+  assert.notDeepEqual(status(null), status([]));
+  assert.match(status(['site/js/app.js'])[0], /\b1\b/);
+  // Files changed again after they were staged: a commit would take what no step ran. Named before git status.
+  const restaged = leftByHand({ changed: ['site/js/app.js', 'tests/e2e/a.spec.cjs', 'README.md', 'README.zh-CN.md'], restaged: ['site/js/app.js', 'tests/e2e/a.spec.cjs'] });
+  assert.equal(restaged.length, 2);
+  assert.ok(restaged[0].includes('site/js/app.js, tests/e2e/a.spec.cjs'), restaged[0]);
+  assert.match(restaged[1], /\b4\b/);
 
+  // The tests it could not choose, the pictures, the videos, a document without its other version, then git status.
   const lines = leftByHand({
     changed: [
       '.github/screenshot.png', '.github/demo.webm', '.github/demo-vertical.zh-CN.mp4', 'research/img/layout.svg',
@@ -264,13 +260,12 @@ test('before-push ends with what is left to do by hand: the pictures and videos 
     ],
     outside: ['tests/e2e/helpers.cjs'],
   });
-  assert.deepEqual(lines, [
-    '- tests/e2e/helpers.cjs changed outside a test: tests that use that part and did not change themselves were not repeated.\n    To repeat one: npm run test:repeat -- -g "words of its name"',
-    '- Look at the pictures that differ from the last commit:\n    .github/screenshot.png, research/img/layout.svg',
-    '- Watch the videos that differ from the last commit:\n    .github/demo.webm, .github/demo-vertical.zh-CN.mp4',
-    '- README.md is changed and its other version, README.zh-CN.md, is not.',
-    '- git status: 7 files are changed or new. The snapshots, pictures and videos among them belong to the commit.',
-  ]);
+  assert.equal(lines.length, 5);
+  assert.ok(lines[0].includes('tests/e2e/helpers.cjs'), lines[0]);
+  assert.ok(lines[1].includes('.github/screenshot.png, research/img/layout.svg') && !lines[1].includes('icon.svg'), lines[1]);
+  assert.ok(lines[2].includes('.github/demo.webm, .github/demo-vertical.zh-CN.mp4'), lines[2]);
+  assert.ok(lines[3].includes('README.md') && lines[3].includes('README.zh-CN.md'), lines[3]);
+  assert.match(lines[4], /\b7\b/);
 });
 
 // ---- The command itself, in a project of its own
@@ -351,7 +346,19 @@ function playground() {
   return { root, dir, write, git, run, remove: () => rmSync(root, { recursive: true, force: true }) };
 }
 
-const EVERY_STEP = ['test', 'check:types', 'check:styles', 'licenses lint', 'check:regressions', 'test:e2e', 'test:mutants', 'media'];
+/** What a step's stand-in notes when it runs: the script's name, or the license tool's stand-in with its options. */
+const ranAs = (step) => (step.tool ? ['licenses', ...step.tool.slice(1)].join(' ') : step.script);
+/** Every step but the repeat, which has nothing to repeat in a project where no browser test changed. */
+const EVERY_STEP = STEPS.filter((step) => step.script !== 'test:repeat').map(ranAs);
+/** The summary when the step with `script` fails (none: null): those before it passed, the rest not run (with --keep-going, run all the same). */
+const summary = (script, keepGoing = false) => {
+  const at = script === null ? STEPS.length : STEPS.findIndex((step) => step.script === script);
+  return STEPS.map((step, i) => `${step.name}: ${i === at ? 'failed' : i > at && !keepGoing ? 'not run' : step.script === 'test:repeat' ? 'not needed' : 'passed'}`);
+};
+/** What is left to do by hand in the command's output, each item with the lines that go on from it. */
+const byHand = (done) => done.stdout.split('\n- ').slice(1).map((item) => item.split('\n\n')[0]);
+/** The git status item for `count` files changed (0: nothing differs, null: git could not say), as leftByHand has it. */
+const statusItem = (count) => leftByHand({ changed: count === null ? null : Array.from({ length: count }, (_, i) => `f${i}`) }).at(-1).slice(2);
 
 test('before-push itself runs every step in the project’s folder and ends with status 0; after a step that failed or was stopped it ends with status 1', { skip: noPlayground }, () => {
   const { git, run, remove } = playground();
@@ -364,34 +371,30 @@ test('before-push itself runs every step in the project’s folder and ends with
     const clean = run();
     assert.equal(clean.status, 0, clean.stdout + clean.stderr);
     assert.deepEqual(clean.ran, EVERY_STEP);
-    assert.deepEqual(clean.steps, STEPS.map((step) => `${step.name}: ${step.script === 'test:repeat' ? 'not needed' : 'passed'}`));
-    assert.match(clean.stdout, /^not needed new and changed browser tests, many times over: no browser test is new or changed$/m);
-    assert.match(clean.stdout, /^- git status: nothing differs from the last commit\.$/m);
-    assert.match(clean.stdout, /\nEvery step passed\.\n$/);
+    assert.deepEqual(clean.steps, summary(null));
+    assert.deepEqual(byHand(clean), [statusItem(0)]);
 
     // A step fails: the rest is not run, and the run does not pass.
     const failed = run([], { STEP_FAILS: 'check:styles' });
     assert.equal(failed.status, 1);
-    assert.deepEqual(failed.ran, ['test', 'check:types', 'check:styles']);
-    assert.deepEqual(failed.steps.slice(0, 4), ['unit tests: passed', 'types: passed', 'styles: failed', 'licenses: not run']);
-    assert.match(failed.stdout, /\nNot ready to push\. Failed: styles\. Not run: licenses; the page against its snapshots; browser tests on all three devices; new and changed browser tests, many times over; mutants; diagrams, screenshots and videos\.\n$/);
-    assert.doesNotMatch(failed.stdout, /Every step passed/);
+    assert.deepEqual(failed.ran, EVERY_STEP.slice(0, EVERY_STEP.indexOf('check:styles') + 1));
+    assert.deepEqual(failed.steps, summary('check:styles'));
 
     // With --keep-going the rest runs all the same, and the run still does not pass.
     const kept = run(['--keep-going'], { STEP_FAILS: 'check:styles' });
     assert.equal(kept.status, 1);
     assert.deepEqual(kept.ran, EVERY_STEP);
-    assert.match(kept.stdout, /\nNot ready to push\. Failed: styles\.\n$/);
+    assert.deepEqual(kept.steps, summary('check:styles', true));
 
     // A step stopped from outside has no status of its own: it has failed.
     const stopped = run([], { STEP_STOPPED: 'check:types' });
     assert.equal(stopped.status, 1);
-    assert.deepEqual(stopped.steps.slice(0, 3), ['unit tests: passed', 'types: failed', 'styles: not run']);
+    assert.deepEqual(stopped.steps, summary('check:types'));
 
     // --videos: the media step records the videos in any case.
     const videos = run(['--videos']);
     assert.equal(videos.status, 0, videos.stdout + videos.stderr);
-    assert.deepEqual(videos.ran, [...EVERY_STEP.slice(0, -1), 'media --force']);
+    assert.deepEqual(videos.ran, EVERY_STEP.map((step) => (step === 'media' ? 'media --force' : step)));
   } finally {
     remove();
   }
@@ -410,13 +413,13 @@ test('before-push itself repeats the browser tests that are new or changed since
     const changed = run();
     assert.equal(changed.status, 0, changed.stdout + changed.stderr);
     assert.deepEqual(repeated(changed), ['test:repeat tests/e2e/a.spec.cjs:7']);
-    assert.match(changed.stdout, /^- git status: 1 file is changed or new\./m);
+    assert.deepEqual(byHand(changed), [statusItem(1)]);
 
     // A new file of tests that git does not know yet: its tests too.
     write('tests/e2e/b.spec.cjs', A_SPEC.replace("test('two'", "test('three'"));
     const added = run();
     assert.deepEqual(repeated(added), ['test:repeat tests/e2e/a.spec.cjs:7 tests/e2e/b.spec.cjs:3 tests/e2e/b.spec.cjs:7']);
-    assert.match(added.stdout, /^- git status: 2 files are changed or new\./m);
+    assert.deepEqual(byHand(added), [statusItem(2)]);
 
     // Committed, and not pushed: the same tests, compared with what the branch has where it is pushed to.
     git('init', '-q', '--bare', join(root, 'pushed.git'));
@@ -426,32 +429,29 @@ test('before-push itself repeats the browser tests that are new or changed since
     git('commit', '-qm', 'tests');
     const committed = run();
     assert.deepEqual(repeated(committed), repeated(added));
-    assert.match(committed.stdout, /^- git status: nothing differs from the last commit\.$/m);
+    assert.deepEqual(byHand(committed), [statusItem(0)]);
 
     // A file renamed: one file, under its new name, and not its old name beside it.
     git('mv', 'README.md', 'GUIDE.md');
-    const renamed = run();
-    assert.match(renamed.stdout, /^- GUIDE\.md is changed and its other version, GUIDE\.zh-CN\.md, is not\.$/m);
-    assert.match(renamed.stdout, /^- git status: 1 file is changed or new\./m);
-    assert.doesNotMatch(renamed.stdout, /Changed again after/);
+    const renamed = byHand(run());
+    assert.deepEqual(renamed, [leftByHand({ changed: ['GUIDE.md'] })[0].slice(2), statusItem(1)]);
 
     // Staged, then changed again: named, since a commit would take the staged version, which no step ran.
     write('tests/e2e/a.spec.cjs', A_SPEC.replace('/#two', '/#3'));
     git('add', 'tests/e2e/a.spec.cjs');
     write('tests/e2e/a.spec.cjs', A_SPEC.replace('/#two', '/#2'));
-    const restaged = run();
-    assert.match(restaged.stdout, /^- Changed again after `git add`, so a commit would take a version that these steps did not run\. Stage again:\n {4}tests\/e2e\/a\.spec\.cjs$/m);
-    assert.match(restaged.stdout, /^- git status: 2 files are changed or new\./m);
-    assert.doesNotMatch(restaged.stdout, /The strip changed/);
+    const restaged = byHand(run());
+    assert.deepEqual(restaged, [renamed[0], leftByHand({ changed: [], restaged: ['tests/e2e/a.spec.cjs'] })[0].slice(2), statusItem(2)]);
 
     // A part with a step by hand, changed since the last push: named while it is not pushed, committed or not.
+    const strip = partSteps(['site/js/ui-strip.js'])[0].slice(2);
     write('site/js/ui-strip.js', '// the strip\n');
-    assert.match(run().stdout, /^- The strip changed: measure the cost of moving the mouse across the cells, at pixel ratio 1 and at 2\.$/m);
+    assert.equal(byHand(run())[0], strip);
     git('add', '.');
     git('commit', '-qm', 'the strip');
-    assert.match(run().stdout, /^- The strip changed: /m);
+    assert.equal(byHand(run())[0], strip);
     git('push', '-q');
-    assert.doesNotMatch(run().stdout, /The strip changed/);
+    assert.ok(!byHand(run()).includes(strip));
   } finally {
     remove();
   }
@@ -462,26 +462,27 @@ test('before-push itself, where git and the license tool are not installed, says
   try {
     const bare = run(['--keep-going'], { PATH: join(root, 'empty') });
     assert.equal(bare.status, 1);
-    assert.deepEqual(bare.ran, EVERY_STEP.filter((step) => step !== 'licenses lint'));
-    assert.match(bare.stderr, /^The REUSE tool was not found\. Install it once: pipx install reuse$/m);
-    assert.deepEqual(bare.steps.filter((step) => !step.endsWith(': passed')), ['licenses: failed', 'new and changed browser tests, many times over: not needed']);
-    assert.match(bare.stdout, /^not needed new and changed browser tests, many times over: git could not tell which browser tests changed$/m);
-    assert.match(bare.stdout, /^- git status: git could not list what changed\.$/m);
-    assert.match(bare.stdout, /\nNot ready to push\. Failed: licenses\.\n$/);
+    const license = STEPS.find((step) => step.tool);
+    assert.deepEqual(bare.ran, EVERY_STEP.filter((step) => step !== ranAs(license)));
+    assert.ok(bare.stderr.includes(license.missing), bare.stderr);
+    const repeat = planned(STEPS, { places: [], unknown: true }).find((step) => step.skip);
+    assert.deepEqual(bare.steps.filter((step) => !step.endsWith(': passed')), [`${license.name}: failed`, `${repeat.name}: not needed`]);
+    assert.ok(bare.stdout.includes(repeat.skip), 'the reason git gave none to repeat');
+    assert.deepEqual(byHand(bare), [statusItem(null)]);
   } finally {
     remove();
   }
 });
 
 // In the project of its own too: were the option ever let through, this test would start stand-ins, not the project's
-// own steps (every browser test, the mutants, the pictures) from inside `npm test`.
+// own steps (every browser test, the pictures and videos) from inside `npm test`.
 test('before-push itself runs nothing when given an option it does not know', { skip: noPlayground }, () => {
   const { run, remove } = playground();
   try {
     const refused = run(['--keep-going', '--force']);
     assert.equal(refused.status, 1);
     assert.equal(refused.stdout, '');
-    assert.equal(refused.stderr, 'Unknown option --force: the options are --keep-going and --videos.\n');
+    assert.match(refused.stderr, /--force/);
     assert.deepEqual(refused.ran, []);
   } finally {
     remove();

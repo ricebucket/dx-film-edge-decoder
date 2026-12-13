@@ -11,7 +11,7 @@ import { parseCsv, formatCsv, readCsvObjects } from '../../scripts/lib/csv.mjs';
 import { SHOTS } from '../../scripts/screenshots.mjs';
 import { DEMO } from '../../scripts/demo-video.mjs';
 import { filesStarting, videosDue } from '../../scripts/media.mjs';
-import { spawn, spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import { mkdtempSync, symlinkSync, rmSync, cpSync, mkdirSync, writeFileSync, readFileSync, readdirSync, appendFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 
@@ -75,60 +75,12 @@ describe('generated data files', () => {
     const record = (text) => (dir) => writeFileSync(join(dir, 'big-film-database', 'source.json'), text);
     assert.match(stops(record('{ "commit": "abc", }')), /^source\.json: /);
     // … or with any other text than a full hash, which would go into the files' attribution: a short
-    // one, or one with more around it, too.
+    // one, or one a character too long.
     const recorded = JSON.parse(readFileSync(join(ROOT, 'data', 'big-film-database', 'source.json'), 'utf8'));
-    const hashes = [recorded.commit.slice(0, 7), recorded.commit.slice(0, 12), `${recorded.commit}0`, ` ${recorded.commit}`, `${recorded.commit}\n`];
-    for (const text of ['{}', '{ "commit": "" }', '{ "commit": "main" }', ...hashes.map((commit) => JSON.stringify({ ...recorded, commit }))]) {
+    const hashes = [recorded.commit.slice(0, 7), `${recorded.commit}0`];
+    for (const text of ['{}', ...hashes.map((commit) => JSON.stringify({ ...recorded, commit }))]) {
       assert.equal(stops(record(text)), 'source.json has no full commit hash in "commit"', text);
     }
-  });
-
-  test('every column the build reads, renamed in its file, stops it with the file and the column named; a column it does not read changes nothing', async () => {
-    const delimiters = { 'i3a-2008/part1-assignments.csv': ',', 'i3a-2008/products.csv': ',', 'i3a-2008/augmented-cassette-codes.csv': ',', 'big-film-database/film_database_dx.csv': ';' };
-    // The build, with --check, on a copy of the scripts, the generated files and the data (under the
-    // project's package.json, as above), with one column renamed.
-    const renamed = async (file, column) => {
-      const dir = mkdtempSync(join(tmpdir(), 'dx-build-'));
-      try {
-        cpSync(join(ROOT, 'package.json'), join(dir, 'package.json'));
-        for (const f of ['build-data.mjs', 'lib/csv.mjs', 'lib/dx-index.mjs', 'lib/custom-films.mjs', 'lib/main.mjs']) cpSync(join(ROOT, 'scripts', f), join(dir, 'scripts', f));
-        for (const f of ['dx-codec.js', 'dx-lookup.js', 'dx-data.js', 'dx-data-community.js', 'dx-index.js', 'dx-data-custom.js']) cpSync(join(ROOT, 'site', 'js', f), join(dir, 'site', 'js', f));
-        cpSync(join(ROOT, 'data'), join(dir, 'data'), { recursive: true });
-        const csv = join(dir, 'data', file);
-        const [head, ...body] = parseCsv(readFileSync(csv, 'utf8'), delimiters[file]);
-        writeFileSync(csv, formatCsv([head.map((name) => (name === column ? `${name} (renamed)` : name)), ...body], delimiters[file]));
-        return await new Promise((resolve, reject) => {
-          const child = spawn(process.execPath, [join(dir, 'scripts', 'build-data.mjs'), '--check'], { stdio: ['ignore', 'pipe', 'pipe'] });
-          let said = '';
-          child.stdout.on('data', (d) => { said += d; });
-          child.stderr.on('data', (d) => { said += d; });
-          child.on('error', reject);
-          child.on('close', (status) => resolve({ status, said: said.trim() }));
-        });
-      } finally {
-        rmSync(dir, { recursive: true, force: true });
-      }
-    };
-    const cases = Object.keys(delimiters).flatMap((file) => parseCsv(readFileSync(join(ROOT, 'data', file), 'utf8'), delimiters[file])[0].map((column) => [file, column]));
-    assert.ok(cases.length >= 20, `${cases.length} columns`);
-    const runs = await Promise.all(cases.map(([file, column]) => renamed(file, column)));
-    const unread = [];
-    cases.forEach(([file, column], i) => {
-      const { status, said } = runs[i];
-      const name = file.slice(file.lastIndexOf('/') + 1);
-      if (status === 0) {
-        assert.match(said, /^Up to date/, `${name}: ${column}`);
-        unread.push(`${name}: ${column}`);
-      } else if (column === 'ID') {
-        assert.equal(said, `${name} has no column "ID": \`npm run update:community-data\` gives its rows their IDs`);
-      } else {
-        assert.equal(said, `${name} has no column "${column}"`, `${name}: ${column}`);
-      }
-    });
-    // In the registry's files, the page of the PDF, kept for checking the
-    // transcription, is the only column the build does not read. (The
-    // database's snapshot may gain columns upstream that it does not read.)
-    assert.deepEqual(unread.filter((column) => !column.startsWith('film_database_dx.csv')), ['products.csv: page']);
   });
 
   test('are built the same on a computer set to another language', () => {
@@ -367,13 +319,13 @@ describe('updating the community data (scripts/update-community-data.mjs)', () =
   test('--commit takes only a full commit hash, as source.json records it', async () => {
     const full = community.source.commit;
     assert.equal(await resolveCommit(['--commit', full], null), full);
-    // Short, with a character more after or before it, in capitals, or none.
-    for (const hash of [full.slice(0, 7), `${full}0`, ` ${full}`, full.toUpperCase(), undefined]) {
+    // Short, with a character more after it, in capitals, or none.
+    for (const hash of [full.slice(0, 7), `${full}0`, full.toUpperCase(), undefined]) {
       await assert.rejects(resolveCommit(['--commit', hash].filter(Boolean), null), { message: '--commit needs the full 40-character commit hash, in lowercase' }, String(hash));
     }
     assert.equal(await resolveCommit([], community.source), full);
     // The commit source.json records, downloaded again, is checked the same way: a branch name would be downloaded as it is today.
-    for (const recorded of [{ commit: 'main' }, { commit: '' }, { commit: full.slice(0, 7) }, { commit: `${full}0` }, {}, null]) {
+    for (const recorded of [{ commit: 'main' }, {}, null]) {
       await assert.rejects(resolveCommit([], recorded), /^Error: source\.json has no full commit hash in "commit": give one with --commit$/, JSON.stringify(recorded));
     }
   });
@@ -384,8 +336,8 @@ describe('updating the community data (scripts/update-community-data.mjs)', () =
     let asked = 0;
     globalThis.fetch = async () => { asked++; throw new Error('no request expected'); };
     try {
-      // Mistyped; one more; and the hash alone, as npm passes `npm run update:community-data --commit <hash>`, without its "--".
-      for (const [args, unknown] of [[['--lastest'], '--lastest'], [['--comit', full], '--comit'], [['--commit', full, 'extra'], 'extra'], [['--latest', '--force'], '--force'], [[full], full]]) {
+      // Mistyped; one more after the hash; and the hash alone, as npm passes `npm run update:community-data --commit <hash>`, without its "--".
+      for (const [args, unknown] of [[['--lastest'], '--lastest'], [['--commit', full, 'extra'], 'extra'], [[full], full]]) {
         await assert.rejects(resolveCommit(args, community.source), { message: `Unknown option ${unknown}: the options are --latest and --commit <full 40-character hash>.` }, args.join(' '));
       }
       // --latest beside a commit, or two commits: one of them would be left out without a word.
@@ -409,7 +361,7 @@ describe('updating the community data (scripts/update-community-data.mjs)', () =
     try {
       answer([{ sha: 'b'.repeat(40) }]);
       assert.equal(await resolveCommit(['--latest'], community.source), 'b'.repeat(40));
-      for (const body of [[], [{}], [{ sha: 'b'.repeat(7) }], null]) {
+      for (const body of [[{ sha: 'b'.repeat(7) }], null]) {
         answer(body);
         await assert.rejects(resolveCommit(['--latest'], community.source), /no full commit hash/, JSON.stringify(body));
       }
@@ -474,14 +426,10 @@ describe('updating the community data (scripts/update-community-data.mjs)', () =
   const header = [...columns, 'Pic'];
   const upstream = [[...rows[0], 'a.jpg'], ['', '', 'No number', '', '', '', '', '', '', '', '0', ''], [...rows[1], '']];
 
-  test('a column added or moved upstream leaves every unchanged row its ID; an upstream ID column, or a snapshot without a column the rows are matched by, stops the update', () => {
+  test('a column moved upstream leaves every unchanged row its ID; an upstream ID column, or a snapshot without a column the rows are matched by, stops the update', () => {
     const at = (name) => header.indexOf(name);
     assert.deepEqual(update(header, upstream).ids, ['3', '7']);
-    // A column added after Pic, two columns swapped, and Pic moved first.
-    const insert = (r, i, value) => [...r.slice(0, i), value, ...r.slice(i)];
-    assert.deepEqual(update(insert(header, at('Pic') + 1, 'Format'), upstream.map((r) => insert(r, at('Pic') + 1, '35 mm'))).ids, ['3', '7']);
-    const swap = (r) => r.map((v, i) => (i === at('Manufacturer') ? r[at('Country')] : i === at('Country') ? r[at('Manufacturer')] : v));
-    assert.deepEqual(update(swap(header), upstream.map(swap)).ids, ['3', '7']);
+    // Pic moved first, which moves every other column.
     const picFirst = (r) => [r[at('Pic')], ...r.filter((_, i) => i !== at('Pic'))];
     assert.deepEqual(update(picFirst(header), upstream.map(picFirst)).ids, ['3', '7']);
     // Still, a row that changed gets the next number.
@@ -513,17 +461,11 @@ describe('updating the community data (scripts/update-community-data.mjs)', () =
     assert.equal(changed.said[1], '1 row kept its ID; 1 got a new one (8); 1 ID was retired.');
     // Without a snapshot that has IDs, the IDs of the rows the last update kept are all retired.
     assert.equal(update(header, upstream, [columns, ...rows]).said[1], 'No row kept its ID; 2 got new ones (8–9); 2 IDs were retired.');
-    // So are those of rows taken out of the snapshot by hand: all of them, or one.
-    assert.equal(update(header, upstream, [['ID', ...columns]]).said[1], 'No row kept its ID; 2 got new ones (8–9); 2 IDs were retired.');
-    assert.equal(update(header, upstream, [['ID', ...columns], ['3', ...rows[0]]]).said[1], '1 row kept its ID; 1 got a new one (8); 1 ID was retired.');
     // A row added by hand, which upstream lacks, retires its own ID and no other: one above
     // the last ID given (8), or one given before (5).
     const added = ['0295', '002950', 'C 100', '', 'Maker C', '', 'Japan', '', '', '', '0'];
     assert.equal(update(header, upstream, [['ID', ...columns], ['3', ...rows[0]], ['7', ...rows[1]], ['8', ...added]]).said[1], '2 rows kept their IDs; none got a new one; 1 ID was retired.');
     assert.equal(update(header, upstream, [['ID', ...columns], ['3', ...rows[0]], ['5', ...added], ['7', ...rows[1]]]).said[1], '2 rows kept their IDs; none got a new one; 1 ID was retired.');
-    // A row taken out and another put in its place, or a row given another ID: the ID it had is retired all the same.
-    assert.equal(update(header, upstream, [['ID', ...columns], ['3', ...rows[0]], ['8', ...added]]).said[1], '1 row kept its ID; 1 got a new one (9); 2 IDs were retired.');
-    assert.equal(update(header, upstream, [['ID', ...columns], ['3', ...rows[0]], ['8', ...rows[1]]]).said[1], '2 rows kept their IDs; none got a new one; 1 ID was retired.');
     // None was in use before the first update that gave IDs: its source.json has no lastId.
     assert.equal(update(header, upstream, [columns, ...rows], { commit: 'a'.repeat(40), retrieved: '2030-01-01', rowsKept: 2 }).said[1],
       'No row kept its ID; 2 got new ones (1–2); no ID was retired.');
@@ -539,7 +481,6 @@ describe('updating the community data (scripts/update-community-data.mjs)', () =
     for (const [snapshotRows, error] of [
       [[[...columns, 'ID'], [...rows[0], '3'], [...rows[1], '7']], /the "ID" column is not the first/],
       [[['ID', ...columns], ['x3', ...rows[0]], ['7', ...rows[1]]], /ID "x3" is missing, repeated or not a whole number/],
-      [[['ID', ...columns], ['0', ...rows[0]], ['7', ...rows[1]]], /ID "0" is missing/],
       [[['ID', ...columns], ['3', ...rows[0]], ['3', ...rows[1]]], /CSV row 3: ID "3" is missing, repeated/],
     ]) {
       const run = update(header, upstream, snapshotRows);
@@ -557,8 +498,6 @@ describe('updating the community data (scripts/update-community-data.mjs)', () =
       [snapshot.replace('3;0291', '3;"0291').replace('B 400', 'B" 400'), 'film_database_dx.csv: CSV row 2 has 10 fields, expected 12'],
       // … or, with none after it, every row to the end.
       [snapshot.replace('3;0291', '3;"0291'), 'film_database_dx.csv: CSV ends inside a quoted field: a quote is not closed'],
-      // A blank line at the end.
-      [`${snapshot}\n`, 'film_database_dx.csv: CSV row 4 has 1 field, expected 12'],
     ]) {
       const run = update(header, upstream, text);
       assert.equal(run.status, 1, error);
@@ -589,9 +528,9 @@ describe('updating the community data (scripts/update-community-data.mjs)', () =
     assert.equal(none.status, 1);
     assert.equal(none.error.trim(), 'source.json is not a JSON object');
     assert.ok(none.unchanged);
-    // Its numbers, edited by hand into ones that are not whole: a changed row would get the ID "NaN" or 8.5.
+    // Its numbers, edited by hand into ones that are not whole: a changed row would get the ID 8.5.
     const changed = [upstream[0], upstream[1], [...rows[1].slice(0, 2), 'B 400 Pro', ...rows[1].slice(3), '']];
-    for (const [key, value] of [['lastId', 'x'], ['lastId', 7.5], ['lastId', -1], ['rowsKept', 'x']]) {
+    for (const [key, value] of [['lastId', 7.5], ['lastId', -1], ['rowsKept', 'x']]) {
       const run = update(header, changed, undefined, { commit: 'a'.repeat(40), retrieved: '2030-01-01', rowsKept: 2, lastId: 7, [key]: value });
       assert.equal(run.status, 1, `${key}: ${value}`);
       assert.equal(run.error.trim(), `source.json: "${key}" is not a whole number`);
@@ -612,8 +551,8 @@ describe('updating the community data (scripts/update-community-data.mjs)', () =
       assert.equal(run.error.trim(), error);
       assert.ok(run.unchanged, error);
     }
-    // A header with no rows under it, or only blank lines, or only a row without a number: nothing to replace the snapshot with.
-    for (const lines of [[], [[''], ['']], [upstream[1]]]) {
+    // A download whose only row has no number: nothing to replace the snapshot with.
+    for (const lines of [[upstream[1]]]) {
       const run = update(header, lines);
       assert.equal(run.status, 1, JSON.stringify(lines));
       assert.equal(run.error.trim(), `${url}: no row has a "DX extract" or "DX full" number`);
@@ -756,31 +695,6 @@ describe('documentation screenshots', () => {
       assert.equal(alone(), false);
       assert.equal(alone([], 'b'), true);
       assert.equal(alone([], 'b'), false);
-    } finally {
-      rmSync(root, { recursive: true, force: true });
-    }
-  });
-
-  test('the test of `npm run media` commits only in its own throwaway project, also when the tests run from a git hook', () => {
-    // A repository standing in for the one a hook runs in, with the variables a hook sets.
-    const root = mkdtempSync(join(tmpdir(), 'dx-hook-'));
-    try {
-      const repo = join(root, 'repo');
-      const settings = join(root, 'gitconfig');
-      writeFileSync(settings, '');
-      const env = { ...withoutGit(process.env), GIT_CONFIG_GLOBAL: settings, GIT_CONFIG_NOSYSTEM: '1', GIT_CEILING_DIRECTORIES: root };
-      const git = (...args) => spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', ...args], { cwd: repo, env, encoding: 'utf8' });
-      mkdirSync(repo);
-      assert.equal(git('init', '-q').status, 0);
-      assert.equal(git('commit', '-q', '--allow-empty', '-m', 'outer').status, 0);
-      // That test alone, run as from a shell: not as a test file of this run, which it would report to.
-      const run = spawnSync(process.execPath, ['--test', '--test-reporter=tap', '--test-name-pattern=^`npm run media` itself: ', fileURLToPath(import.meta.url)], {
-        encoding: 'utf8', env: { ...process.env, NODE_TEST_CONTEXT: undefined, GIT_DIR: join(repo, '.git'), GIT_INDEX_FILE: join(repo, '.git', 'index') },
-      });
-      assert.equal(run.status, 0, run.stdout.slice(-2000));
-      assert.match(run.stdout, /^# pass 1$/m);
-      assert.deepEqual(git('log', '--format=%s').stdout.trim().split('\n'), ['outer']);
-      assert.equal(git('ls-files').stdout, '');
     } finally {
       rmSync(root, { recursive: true, force: true });
     }

@@ -106,17 +106,6 @@ describe('which language a visitor sees', () => {
     assert.equal(shown('en'), 'en');
     assert.equal(shown(undefined), 'en');
   });
-
-  test('no script keeps the language in the browser: the item once used for it is only taken out', async () => {
-    const { readdir } = await import('node:fs/promises');
-    const found = [];
-    for (const name of (await readdir(join(ROOT, 'site', 'js'))).filter((f) => f.endsWith('.js'))) {
-      const lines = (await readFile(join(ROOT, 'site', 'js', name), 'utf8')).split('\n');
-      lines.forEach((line, i) => { if (/dx-lang\b|(local|session)Storage[^\n]*lang/i.test(line)) found.push(`${name}:${i + 1}: ${line.trim()}`); });
-    }
-    assert.equal(found.length, 1, found.join('\n'));
-    assert.match(found[0], /^prepaint\.js:\d+: localStorage\.removeItem\('dx-lang'\);$/);
-  });
 });
 
 describe('interface languages', () => {

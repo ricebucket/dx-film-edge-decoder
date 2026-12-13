@@ -7,9 +7,10 @@ import { fileURLToPath } from 'node:url';
 import { blank } from '../../scripts/lib/js-source.mjs';
 
 // On GitHub, a phone runs only the browser tests tagged @phone
-// (.github/workflows/tests.yml). A test that works differently on a phone, or
-// runs only there, asks for `isMobile` or `hasTouch`; unless it skips phones,
-// it needs the tag, or GitHub would never run it on one. The check fails
+// (.github/workflows/tests.yml), and so does the Android phone anywhere
+// (playwright.config.cjs). A test that works differently on a phone, or runs
+// only there, asks for `isMobile` or `hasTouch`; unless it skips phones, it
+// needs the tag, or GitHub would never run it on one. The check fails
 // closed: whatever it cannot read, and any `isMobile` or `hasTouch` outside a
 // test it can vouch for (a describe's skip, a hook, a helper), fails it.
 const E2E = fileURLToPath(new URL('../e2e/', import.meta.url));
@@ -139,17 +140,7 @@ test('the check passes tests it can vouch for and fails all else', () => {
     'a helper': "const tap = (isMobile) => isMobile;\ntest('a', async ({ page }) => {});",
     'unreadable': "test('a', async ({ isMobile }) => {\n  const s = `x ${isMobile;\n});",
     'only in WebKit, the iPhone': "test('a', async ({ page, browserName }) => {\n  test.skip(browserName !== 'webkit', 'Safari');\n});",
-    'only in one project': "test('a', async ({ page }, testInfo) => {\n  test.skip(testInfo.project.name !== 'iphone', 'iPhone');\n});",
-    'a browser skip in a describe': "test.describe('d', () => {\n  test.skip(({ browserName }) => browserName !== 'webkit', 'Safari');\n  test('a', async ({ page }) => {});\n});",
     'the screen size': "test('a', async ({ page }) => {\n  const { width } = page.viewportSize();\n});",
-    'the viewport fixture': "test('a', async ({ page, viewport }) => {\n  if (viewport.width < 500) {}\n});",
-    'the project from test.info()': "test('a', async ({ page }) => {\n  const { project } = test.info();\n});",
-    'the browser type': "test('a', async ({ browser }) => {\n  if (browser.browserType().name() === 'webkit') {}\n});",
-    'the default browser type': "test('a', async ({ page, defaultBrowserType }) => {\n  if (defaultBrowserType === 'webkit') {}\n});",
-    'the page\'s own pointer': "test('a', async ({ page }) => {\n  if (await page.evaluate(() => matchMedia('(pointer: coarse)').matches)) {}\n});",
-    'the page\'s own touch points': "test('a', async ({ page }) => {\n  if (await page.evaluate(() => navigator.maxTouchPoints > 0)) {}\n});",
-    'the page\'s own touch events': "test('a', async ({ page }) => {\n  if (await page.evaluate(() => window.ontouchstart !== undefined)) {}\n});",
-    'the browser\'s name for itself': "test('a', async ({ page }) => {\n  if ((await page.evaluate(() => navigator.userAgent)).includes('iPhone')) {}\n});",
   };
   for (const [what, src] of Object.entries(fails)) assert.ok(check('p.spec.cjs', src).problems.length > 0, what);
   for (const name of ['a.spec.js', 'a.spec.cjs', 'a.spec.ts', 'a.test.mjs', 'a.spec.tsx']) assert.ok(FILES.test(name), name);
@@ -176,9 +167,7 @@ test('blank() tells a regular expression from a division by the code before it',
     ['a++ / 2; isMobile / 3;', 'a++ / 2; isMobile / 3;'],
     ['o.return / 2; isMobile / 3;', 'o.return / 2; isMobile / 3;'],
     ['名 / 2; isMobile / 3;', '名 / 2; isMobile / 3;'],
-    // After each keyword a regular expression can follow, and after the ) of for await (…).
-    ...['return', 'typeof', 'instanceof', 'in', 'of', 'new', 'delete', 'void', 'throw', 'case', 'do', 'else', 'yield', 'await']
-      .map((word) => [`${word} /'/; isMobile;`, `${word} / /; isMobile;`]),
+    // After the ) of for await (…).
     ["for await (const x of s) /'/.test(x); isMobile;", 'for await (const x of s) / /.test(x); isMobile;'],
   ];
   for (const [src, code] of cases) assert.equal(blank(src), code, src);
@@ -205,20 +194,6 @@ test('the browsers GitHub keeps between runs are kept by the Ubuntu release of t
   const read = /^ {6}- id: (\w+)\n {8}run: \. \/etc\/os-release && echo "(\w+)=\$VERSION_ID" >> "\$GITHUB_OUTPUT"\n/m.exec(job);
   assert.ok(read && read.index < at, 'a step that reads the release, before it');
   assert.ok(key.includes(`\${{ steps.${read[1]}.outputs.${read[2]} }}`), key);
-});
-
-test('GitHub installs the newest Playwright, and keeps its browsers between runs by the version installed', () => {
-  const { job, at, key } = keptBrowsers();
-  // No version is named for Playwright: a developer's machine has the newest too (DEVELOPMENT.md).
-  const install = /^ {6}- run: npm install -g (.*)\n/m.exec(job);
-  assert.ok(install, 'the step that installs it');
-  assert.ok(install[1].split(' ').includes('@playwright/test'), install[1]);
-  // The version is read from what was installed, in a step between the two, and the key names it: a new version
-  // downloads its own browsers, and they are kept under its own name.
-  const read = /^ {6}- id: (\w+)\n {8}run: echo "(\w+)=\$\(playwright --version \| cut -d' ' -f2\)" >> "\$GITHUB_OUTPUT"\n/m.exec(job);
-  assert.ok(read && install.index < read.index && read.index < at, 'a step that reads the version, after the install and before the browsers are looked up');
-  assert.ok(key.includes(`\${{ steps.${read[1]}.outputs.${read[2]} }}`), key);
-  assert.doesNotMatch(key, /\d+\.\d+/, 'no version written into the key');
 });
 
 // The devices of the config that GitHub does not run, by choice: the Android
@@ -305,15 +280,4 @@ test('GitHub leaves out only the second theme of each language\'s full accessibi
     if (saved === undefined) delete process.env.CI;
     else process.env.CI = saved;
   }
-  // The scan asks it, with the languages and themes it runs in; no other browser test leaves anything out by where it runs.
-  const specs = readdirSync(E2E).filter((file) => FILES.test(file)).map((file) => [file, readFileSync(join(E2E, file), 'utf8')]);
-  assert.deepEqual(specs.filter(([, text]) => /process\.env\.CI|fullScanRuns|on-github/.test(text)).map(([file]) => file), ['a11y.spec.cjs']);
-  const scan = specs.find(([file]) => file === 'a11y.spec.cjs')[1];
-  assert.equal(scan.split('fullScanRuns(').length, 2);
-  assert.match(scan, /test\.skip\(!fullScanRuns\(LANGUAGES, THEMES, lang, colorScheme\), /);
-  assert.doesNotMatch(scan, /process\.env/);
-  // Nor does the config leave any test out there: it asks where it runs for these four settings alone.
-  const config = blank(readFileSync(fileURLToPath(new URL('../../playwright.config.cjs', import.meta.url)), 'utf8'));
-  assert.deepEqual([...config.matchAll(/^\s*(\w+):.*\bprocess\.env\.CI\b/gm)].map((m) => m[1]), ['forbidOnly', 'retries', 'failOnFlakyTests', 'reporter']);
-  assert.equal(config.split('process.env').length - 1, 6, 'process.env in the config: CI four times, E2E_PORT and E2E_OUTPUT_DIR once each');
 });

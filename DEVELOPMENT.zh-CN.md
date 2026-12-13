@@ -28,10 +28,10 @@
 
 - 修改编解码器之前，先读 [research/01](research/01-edge-code-format.zh-CN.md) 和 [research/02](research/02-frame-numbers.zh-CN.md)。修改胶片数据之前，先读 [research/03](research/03-dx-numbers-and-registry.zh-CN.md) 和 [research/04](research/04-community-database.zh-CN.md)。
 - 一次修改只做一件事。
-- 同时添加或调整测试：单元测试放在 `tests/unit/`，浏览器测试放在 `tests/e2e/`。
-- 如果一项浏览器测试在手机上表现不同或只在手机上运行，给它加上 `@phone` 标记。缺少标记时 `npm test` 会失败。
+- 修改如果改变了页面的行为、数据构建接受或拒绝的内容，或者部署的内容，就要带上测试：单元测试放在 `tests/unit/`，浏览器测试放在 `tests/e2e/`。发现的缺陷配一项测试，用暴露它的那个例子。改写一段文字、一条注释、一份文档或脚本的一条提示，不需要测试：页面上有文字变了，`npm run check:regressions` 会显示出来。
+- 测试只取有代表性的输入：每条规则取一个典型例子，代码分支的每个边界各取一个。测试不固定那些没有缺陷也会变化的东西，例如提示的措辞、源文件的文字、会增长的数量。
+- 如果一项浏览器测试在手机上表现不同或只在手机上运行，给它加上 `@phone` 标记：Android 手机以及 GitHub 上的 iPhone 只运行带标记的测试。缺少标记时 `npm test` 会失败。
 - 在浏览器测试中，必须相互一致的大小和位置要在同一步（一次 `page.evaluate`）中测量：手机上的片条在画出之后片刻才滚动。
-- 在 `tests/mutants.mjs` 中为它添加一个变异体：把这次修改重新去掉，旁边写明此时必须失败的测试。
 - 页面上的文字用 `t()` 查找，并在同一次修改中写入 `site/js/i18n/` 中的每一个语言文件。来源页面要在它的每个版本中修改。
 - 文档要在同一次修改中改动它的两个版本：`X.md` 和 `X.zh-CN.md`。
 - 页面显示的值（胶片、制造厂、规则、数字）只能来自 [research/06](research/06-sources-and-licensing.zh-CN.md) 中列出的来源。新的来源要加入其中。
@@ -47,7 +47,7 @@
 
 1. 修改之前，把 `site/` 复制到项目之外的一个文件夹。
 2. 修改之后，运行 `npm run check:regressions -- --against <那个文件夹>`。它会列出页面上位置或大小发生变化的每一个元素。
-3. 在三种设备上运行浏览器测试：`npm run test:e2e`。
+3. 运行浏览器测试：`npm run test:e2e`。
 
 ## 当某个特定部分发生变化时
 
@@ -64,13 +64,12 @@
 ## 每次推送之前
 
 1. `npm run before-push`。它依次运行下面各项，遇到第一项失败就停下；`npm run before-push -- --keep-going` 则照样运行其余各项。
-   - `npm test`：单元测试。它们还检查数据文件、图示、每种语言的文字、变异体列表和文档中的链接是否都是最新的。
+   - `npm test`：单元测试。它们还检查数据文件、图示、每种语言的文字和文档中的链接是否都是最新的。
    - `npm run check:types` 和 `npm run check:styles`。
    - `reuse lint`。
    - `npm run check:regressions`：把页面与它的快照比较。
-   - `npm run test:e2e`：在桌面、Android 手机和 iPhone 上运行每一项浏览器测试。GitHub 不运行 Android 手机。端口 4173 必须空闲（或者设置 `E2E_PORT`）。
-   - `npm run test:repeat`：自上次推送以来新增或修改过的每一项浏览器测试，在每种设备上运行 20 次。
-   - `npm run test:mutants`。端口 4180 到 4183 必须空闲。
+   - `npm run test:e2e`：在桌面和 iPhone 上运行每一项浏览器测试，在 Android 手机上运行标记为 `@phone` 的测试（它的浏览器与桌面使用同一种引擎）。GitHub 不运行 Android 手机。端口 4173 必须空闲（或者设置 `E2E_PORT`）。
+   - `npm run test:repeat`：自上次推送以来新增或修改过的每一项浏览器测试，在运行它的每种设备上运行 20 次。
    - `npm run media`。只有截图发生变化时，它才重新录制视频。如果改动只在视频中看得到（例如照片读取功能），`npm run before-push -- --videos` 无论如何都会重新录制。
 2. 快照有差异时，处理这一差异，然后重新运行第 1 步：
    - 并非有意的差异：修正它。
@@ -97,7 +96,7 @@ GitHub 不运行：
 
 - Android 手机上的浏览器测试；
 - 每种语言在第二种主题下对整个页面的无障碍检查；
-- `npm run check:regressions`、`npm run test:mutants` 和 `npm run test:repeat`；
+- `npm run check:regressions` 和 `npm run test:repeat`；
 - `npm run check:types` 和 `npm run check:styles`；
 - `reuse lint`；
 - `npm run media`。

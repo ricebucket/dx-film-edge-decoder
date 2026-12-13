@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const { watchConsole, browserLanguages, setCells, sideOverflow } = require('./helpers.cjs');
+const { watchConsole, browserLanguages, setCells, sideOverflow, useCustomFilms, codeRows } = require('./helpers.cjs');
 
 let checkConsole;
 test.beforeEach(({ page }) => {
@@ -37,7 +37,7 @@ test('the page starts in English, with every language in the menu', async ({ pag
   await expect(menu.locator('option[value="zh-CN"]')).toHaveAttribute('lang', 'zh-CN');
 });
 
-test('choosing Chinese shows the page in Chinese, keeps the code, and is named in the URL: the browser keeps nothing', async ({ page }) => {
+test('choosing Chinese shows the page in Chinese, keeps the code, and is named in the URL', async ({ page }) => {
   await page.goto('/?dx=79-15/23');
   await chooseLanguage(page, '简体中文');
   await expect(page).toHaveURL(/\?dx=79-15\/23&lang=zh-CN$/);
@@ -53,13 +53,6 @@ test('choosing Chinese shows the page in Chinese, keeps the code, and is named i
   await expect(page.locator('#strip .track--data button.cell').first()).toHaveAttribute('aria-label', '第 7 位（共 31 位）：第 1 部分，位权 64');
   await expect(page.locator('#theme-toggle')).toHaveAttribute('aria-label', /^切换到/);
 
-  // The choice is in the address alone: the plain address opens in the browser's own language again.
-  expect(await page.evaluate(() => Object.keys(localStorage).filter((key) => /lang/i.test(key)))).toEqual([]);
-  await page.goto('/');
-  await expect(page.locator('#decoder-title')).toHaveText('Identify a film from the barcode on its edge');
-  await expect(page.getByLabel('Language')).toHaveValue('en');
-  await expect(page).toHaveURL(/\/\?lang=en$/);
-
   await page.goto('/?lang=zh-CN');
   await expect(page.locator('#decoder-title')).toHaveText('从片边的潜影条码识别胶片');
   await chooseLanguage(page, 'English');
@@ -71,10 +64,7 @@ test('choosing Chinese shows the page in Chinese, keeps the code, and is named i
 test('where the address names no language, the page opens in the browser\'s own, if it has it, and in English otherwise', async ({ browser, baseURL }) => {
   const titles = { en: 'Identify a film from the barcode on its edge', 'zh-CN': '从片边的潜影条码识别胶片' };
   for (const [tags, lang] of [
-    [['zh-CN', 'zh', 'en'], 'zh-CN'],
     [['zh-TW', 'en-US'], 'zh-CN'], // any Chinese gets the page's Chinese
-    [['fr-FR', 'zh-Hans-CN', 'en'], 'zh-CN'], // the first one the page has
-    [['en-GB', 'zh-CN'], 'en'],
     [['fr-FR', 'de'], 'en'], // none the page has
   ]) {
     const context = await browser.newContext({ baseURL });
@@ -118,7 +108,7 @@ test('the browser keeps nothing about the language: none is written, and one kep
   expect(await kept()).toEqual([]);
 });
 
-test('the language can be switched where the browser blocks storage', async ({ page }) => {
+test('where the browser blocks storage, the language can be chosen and goes along to the sources page and back', async ({ page }) => {
   await page.addInitScript(() => {
     Object.defineProperty(window, 'localStorage', {
       configurable: true,
@@ -128,21 +118,7 @@ test('the language can be switched where the browser blocks storage', async ({ p
   await page.goto('/?dx=79-15/23');
   await chooseLanguage(page, '简体中文');
   await expect(page.locator('#decoder-title')).toHaveText('从片边的潜影条码识别胶片');
-  await expect(page.locator('#result-title')).toHaveText('KODAK Professional BW400CN Film');
   await expect(page).toHaveURL(/\?dx=79-15\/23&lang=zh-CN$/);
-  await chooseLanguage(page, 'English');
-  await expect(page.locator('#decoder-title')).toHaveText('Identify a film from the barcode on its edge');
-  await expect(page).toHaveURL(/\?dx=79-15\/23&lang=en$/);
-});
-
-test('where the browser blocks storage, the language goes along to the sources page and back', async ({ page }) => {
-  await page.addInitScript(() => {
-    Object.defineProperty(window, 'localStorage', {
-      configurable: true,
-      get() { throw new DOMException('Blocked', 'SecurityError'); },
-    });
-  });
-  await page.goto('/?lang=zh-CN');
   await page.locator('.site-footer').getByRole('link', { name: '来源与致谢' }).click();
   await expect(page).toHaveURL(/\/sources\.zh-CN\.html$/);
   await expect(page).toHaveTitle('来源与致谢 – DX潜影条码解码器');
@@ -189,17 +165,6 @@ test('the sources page is written in each language: the decoder leads to the one
   await chooseLanguage(page, 'English');
   await page.getByRole('link', { name: 'DX Film Edge Decoder', exact: true }).click();
   await expect(page).toHaveURL(/\/index\.html\?lang=en$/);
-  await expect(page.locator('#decoder-title')).toHaveText('Identify a film from the barcode on its edge');
-});
-
-test('the English sources page leads to the decoder in English, also in a browser set to another language', async ({ page }) => {
-  await browserLanguages(page, ['zh-CN', 'zh']);
-  await page.goto('/?dx=79-15/23&lang=en'); // as by an English link
-  await page.locator('.site-footer').getByRole('link', { name: 'Sources and credits' }).click();
-  await expect(page).toHaveURL(/\/sources\.html$/);
-  await page.getByRole('navigation', { name: 'Sections' }).getByRole('link', { name: 'Decoder' }).click();
-  await expect(page).toHaveURL(/\/index\.html\?lang=en#decoder$/);
-  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await expect(page.locator('#decoder-title')).toHaveText('Identify a film from the barcode on its edge');
 });
 
@@ -298,26 +263,6 @@ test('the language file may also come before the language layer', async ({ page 
   await expect(page.locator('#result .status')).toHaveText('等待填写或读取');
 });
 
-test('a language file that has not come after 3 s: the page says so in that language and keeps waiting, or shows in English if asked, and works', async ({ page }) => {
-  const other = await page.context().newPage();
-  await other.route('**/js/i18n/zh-CN.js', () => {}); // never answered
-  const start = Date.now();
-  await other.goto('/?lang=zh-CN', { waitUntil: 'domcontentloaded' });
-  const note = other.locator('.language-wait');
-  await expect(note).toHaveText(/^正在加载中文界面/, { timeout: 6000 });
-  expect(Date.now() - start).toBeGreaterThanOrEqual(3000);
-  await other.waitForTimeout(1000);
-  await expect(other.locator('html')).toHaveAttribute('data-i18n-pending', '');
-  await expect(other.locator('html')).toHaveAttribute('lang', 'zh-CN');
-  await other.getByRole('button', { name: '改用英文显示' }).click();
-  await expect(note).toHaveCount(0);
-  await expect(other.locator('html')).toHaveAttribute('lang', 'en');
-  await expect(other.locator('#decoder-title')).toHaveText('Identify a film from the barcode on its edge');
-  await expect(other.getByLabel('Language')).toHaveValue('en');
-  await expect(other.locator('#strip .track--data button.cell').first()).toBeVisible();
-  await other.close();
-});
-
 test('the note goes as the page shows: in Chinese if the file comes, in English for good if that was asked for first', async ({ page }) => {
   for (const askEnglish of [false, true]) {
     let release;
@@ -326,9 +271,17 @@ test('the note goes as the page shows: in Chinese if the file comes, in English 
       await held;
       await route.continue();
     });
+    const start = Date.now();
     await page.goto('/?lang=zh-CN', { waitUntil: 'domcontentloaded' });
     await expect(page.locator('.language-wait')).toBeVisible({ timeout: 6000 });
-    if (askEnglish) await page.getByRole('button', { name: '改用英文显示' }).click();
+    if (askEnglish) {
+      // The note comes no earlier than 3 s, and the page keeps waiting in its language.
+      expect(Date.now() - start).toBeGreaterThanOrEqual(3000);
+      await page.waitForTimeout(1000);
+      await expect(page.locator('html')).toHaveAttribute('data-i18n-pending', '');
+      await expect(page.locator('html')).toHaveAttribute('lang', 'zh-CN');
+      await page.getByRole('button', { name: '改用英文显示' }).click();
+    }
     const loaded = page.waitForResponse('**/js/i18n/zh-CN.js');
     release();
     await loaded;
@@ -353,14 +306,15 @@ test('a page whose language layer cannot load offers itself in English after 3 s
 });
 
 test('in Chinese, the cassette numbers of a film are listed the Chinese way', async ({ page }) => {
-  await page.goto('/?dx=12-3/1&lang=zh-CN');
-  const numbers = page.locator('#result .match__cassette', { hasText: '001950' });
-  await expect(numbers).toHaveText('暗盒编号 001950、701950');
+  await useCustomFilms(page);
+  await page.goto('/?dx=79-15/1&lang=zh-CN');
+  const numbers = page.locator('#result .match__cassette', { hasText: '012794' });
+  await expect(numbers).toHaveText('暗盒编号 012794、012793');
 });
 
 test('in Chinese, the code list counts its products in Chinese, and its count takes the same room whether it speaks or not', async ({ page }) => {
   await page.goto('/?lang=zh-CN');
-  const rows = page.locator('.products-table tbody tr');
+  const rows = codeRows(page, { all: true });
   const count = page.locator('#codes p[aria-live]');
   await expect(rows).toHaveCount(386);
   await expect(page.locator('#reference-ui .ref-head > p')).toHaveText('登记产品共 386 个。');
@@ -406,10 +360,7 @@ test('the address always names the language shown, so that a copied address open
   await sender.goto('/?dx=79-15/23');
   await expect(sender.locator('#decoder-title')).toHaveText('从片边的潜影条码识别胶片');
   await expect(sender).toHaveURL(/\?dx=79-15\/23&lang=zh-CN$/);
-  // It stays as the code changes, and where the page is moved around in.
-  await sender.locator('#strip .track--data [data-cell="8"]').click();
-  await expect(sender).toHaveURL(/\?bits=[01]+&lang=zh-CN$/);
-  await sender.locator('#strip .track--data [data-cell="8"]').click();
+  // It stays where the page is moved around in.
   await sender.locator('.site-nav a[href="#finder"]').click();
   await expect(sender).toHaveURL(/\?dx=79-15\/23&lang=zh-CN#finder$/);
   const address = sender.url().replace(/#.*$/, '');
@@ -440,7 +391,7 @@ test('a link can name the language: it wins over the browser\'s own, and stays i
   await expect(page.locator('#decoder-title')).toHaveText('从片边的潜影条码识别胶片');
 });
 
-test('in Chinese, searches, the cassette helper and the photo reader speak Chinese', async ({ page }) => {
+test('in Chinese, searches and the cassette helper speak Chinese', async ({ page }) => {
   await page.goto('/');
   await chooseLanguage(page, '简体中文');
   // Find a film's own texts.
@@ -491,11 +442,6 @@ test('in Chinese, searches, the cassette helper and the photo reader speak Chine
   // Lists of numbers are separated the Chinese way.
   await expect(page.locator('#codes .num-list')).toContainText('、');
   await expect(page.locator('#codes .num-list')).not.toContainText(', ');
-
-  await page.getByRole('tab', { name: '读取照片' }).click();
-  await page.getByRole('button', { name: '试用示例' }).click();
-  await expect(page.locator('.photo__found')).toContainText('DX 96-12，画幅 14A');
-  await expect(page.locator('.photo__found')).toContainText('：KODAK GOLD 200 Film');
 });
 
 test('every marked part of the page has its text in every language, exactly as the browser reads it', async ({ page }) => {

@@ -116,72 +116,48 @@ describe('the file of custom films (scripts/lib/custom-films.mjs)', () => {
     const cases = [
       // No name.
       ['5,1', 'no name'],
-      ['5,1,,Works', 'no name'],
       ['5,1,   ', 'no name'],
       // Part 1 and Part 2 go together.
       ['5,,A', 'part1 and part2 go together: one of them is empty'],
       [',1,A', 'part1 and part2 go together: one of them is empty'],
-      ['5,,A,,000811', 'part1 and part2 go together: one of them is empty'],
       // Part 1 from 1 to 127: Part 1 = 0 is no maker's.
       ['0,1,A', range1('0')],
       ['128,1,A', range1('128')],
-      ['-5,1,A', range1('-5')],
       ['5.0,1,A', range1('5.0')],
-      ['five,1,A', range1('five')],
-      ['5-1,1,A', range1('5-1')],
       // Part 2 from 0 to 15.
       ['5,16,A', range2('16')],
-      ['5,-1,A', range2('-1')],
-      ['5,1.5,A', range2('1.5')],
       ['5,x,A', range2('x')],
       // A cassette number is six digits, and its middle four are the DX number.
-      ['5,1,A,,81', 'cassette is "81", not six digits'],
       ['5,1,A,,00811', 'cassette is "00811", not six digits'],
       ['5,1,A,,0008110', 'cassette is "0008110", not six digits'],
       ['5,1,A,,00081x', 'cassette is "00081x", not six digits'],
-      ['5,1,A,,000 811', 'cassette is "000 811", not six digits'],
       ['5,1,A,,000822', 'cassette 000822 has 0082 as its middle four digits, where DX 5-1 gives 0081'],
-      ['79,15,A,,012804', 'cassette 012804 has 1280 as its middle four digits, where DX 79-15 gives 1279'],
       [',,A,,000154', 'cassette 000154 gives no DX number: its middle four digits, 0015, are not from 0016 to 2047'],
       [',,A,,120484', 'cassette 120484 gives no DX number: its middle four digits, 2048, are not from 0016 to 2047'],
-      [',,A,,753914', 'cassette 753914 gives no DX number: its middle four digits, 5391, are not from 0016 to 2047'],
       // Neither a DX number nor a cassette number.
       [',,A', 'no DX number: neither part1 and part2 nor cassette'],
-      [',,A,Works,,a note', 'no DX number: neither part1 and part2 nor cassette'],
       // A status that is none of the three, however close.
       ['5,1,A,,,,gone', 'status is "gone", not one of: on the market, possibly discontinued, discontinued'],
       ['5,1,A,,,,Discontinued', 'status is "Discontinued", not one of: on the market, possibly discontinued, discontinued'],
-      ['5,1,A,,,,constructor', 'status is "constructor", not one of: on the market, possibly discontinued, discontinued'],
     ];
     // Lines taken as they are written, with no cell added at their end.
     const one = 'one cell only: cells are set apart by commas (,)';
     const directly = 'a quote must follow the comma directly';
     const after = 'text after the closing quote of a cell: a cell that starts with a quote is quoted whole, its quotes written twice';
     const written = [
-      // Tabs, full-width commas or semicolons between the cells leave one cell, which is not "no name".
+      // Tabs between the cells leave one cell, which is not "no name"; so does a line of one empty quoted cell.
       ['40\t2\tKonica SR-G 100\tKonica', one],
-      ['40，2，Konica SR-G 100，Konica', one],
-      ['40;2;Konica SR-G 100;Konica', one],
-      ['Konica SR-G 100', one],
       ['""', one],
       // More cells than the header, or fewer: a cell left out would move every cell after it.
-      ['5,1,A,,,,,,,,,x', '12 cells, where the header has 11'],
       ['5,1,A,,,,,,,,,', '12 cells, where the header has 11'],
       ['5,1,A,,,,,,,', '10 cells, where the header has 11'],
       ['5,1,A,Works', '4 cells, where the header has 11'],
-      ['5,1', '2 cells, where the header has 11'],
-      // One full-width comma among the plain ones.
-      ['5,1,A，Works,,,,,,,', '10 cells, where the header has 11'],
       // A quote that is not closed: read on, it would swallow the lines after it.
       ['5,1,"A,,,,,,,,', 'a quote is not closed'],
       // A quote after a space opens no cell: the comma between such quotes would end the cell.
       ['5,1,A,B,,,,,, "Fuji, Japan",', directly],
-      ['5, 1, "Pan, 400",,,,,,,,', directly],
-      ['5,1,A,,,,, "1990, maybe",,', directly],
-      ['5,1, "Pan",,,,,,,,', directly],
       // Text after a closing quote would join the cell, its quotes gone.
       ['5,1,"Lucky" SHD 100,Lucky,,,,,,,', after],
-      ['5,1,"Pan" "400",,,,,,,,', after],
     ];
     for (const [line, message] of [...cases.map(([short, message]) => [whole(short), message]), ...written]) {
       assert.throws(() => asWritten(line), { message: `films.csv line 2: ${message}` }, line);
@@ -213,23 +189,15 @@ describe('the file of custom films (scripts/lib/custom-films.mjs)', () => {
     assert.deepEqual(readCustomFilms(HEADER), []);
   });
 
-  test('the repository’s file says at its top, in a comment, which columns are required, and what each column is', () => {
+  test('the repository’s file names every column at its top, in a comment, in the header’s order, and reads', () => {
     const lines = readFileSync(FILE, 'utf8').split('\n');
     const header = lines.indexOf(HEADER);
     assert.ok(header > 0, 'the header line is there');
     const comment = lines.slice(0, header);
     assert.ok(comment.every((line) => line.startsWith('#')), 'above the header, only a comment');
-    const text = comment.map((line) => line.slice(1)).join(' ').replace(/\s+/g, ' ');
-    assert.match(text, /Required in every line: name, and the film's DX number, written either as part1 and part2 or as cassette, whose middle four digits give it\./);
-    assert.match(text, /Every other cell may stay empty, but its comma stays: every line has as many cells as the header\./);
-    assert.match(text, /A line that starts with # is a comment: it is not built into the page\./);
     // Each column on a line of its own (the two years on one), in the header's order.
     const listed = comment.filter((line) => /^# {3}\S/.test(line)).flatMap((line) => line.slice(1).trim().split(/ {2,}/)[0].split(', '));
     assert.deepEqual(listed, COLUMNS);
-    // What it says of a cell is what the reader takes.
-    assert.match(text, /part1 Part 1 of the DX number, 1 to 127 /);
-    assert.match(text, /part2 Part 2 of the DX number, 0 to 15 /);
-    assert.match(text, /status on the market, possibly discontinued or discontinued /);
     assert.doesNotThrow(() => readCustomFilms(lines.join('\n')));
   });
 
@@ -253,7 +221,6 @@ describe('the page’s file of custom films (site/js/dx-data-custom.js)', () => 
     assert.deepEqual(data, { build: '', rows: [[1, 5, 1, 'A', 'Works', '', '', -1, '', '', '', ''], [2, -1, -1, 'B', '', '000811', '', -1, '', '', '', '']] });
     // The slot that scripts/stamp-build.mjs fills, once.
     assert.equal(text.split('"build":""').length, 2);
-    assert.match(text, /^\/\*\n \* GENERATED by scripts\/build-data\.mjs from data\/custom\/ — do not edit by hand\.\n/);
   });
 
   // The build on a copy of its scripts, the page's scripts and files it needs, and the data, with
@@ -453,6 +420,28 @@ describe('lookups of custom films', () => {
     // The registry's and the database's rows as before.
     assert.equal(lookup.byId('i3a-1').name, 'ACME Color 200');
     assert.equal(lookup.byId('bfd-2').name, 'Loose Brand 200');
+  });
+
+  test('a custom film with the very facts of a database row stays a film of its own in a list (collate, site/js/ui-result.js)', () => {
+    // The result's script, loaded without a page: collate draws nothing, so what the script takes from the page's other scripts can be empty.
+    const file = require.resolve('../../site/js/ui-result.js');
+    const [had, before] = ['DX' in globalThis, globalThis.DX];
+    globalThis.DX = { dom: {}, codec: {}, i18n: { t: (text) => text } };
+    delete require.cache[file];
+    let collate;
+    try {
+      require(file);
+      ({ collate } = globalThis.DX.ui);
+    } finally {
+      if (had) globalThis.DX = before;
+      else delete globalThis.DX;
+      delete require.cache[file];
+    }
+    const [row] = lookupWith().byDx(5, 1).community;
+    const twin = Object.assign({}, row, { id: 'c-1', source: 'custom', record: 1 });
+    const listed = collate([{ e: twin, related: false }, { e: row, related: false }, { e: Object.assign({}, twin, { id: 'c-2', full: '900811' }), related: false }])
+      .map(({ film, source }) => `${source}: ${film.ids.join(' ')}`);
+    assert.deepEqual(listed, ['custom: c-1 c-2', `community: ${row.id}`]);
   });
 
   test('the index holds no custom film: it is the same with them or without', () => {

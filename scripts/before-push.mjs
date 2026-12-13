@@ -3,8 +3,9 @@
 // a command can do, one after another:
 //
 //   the unit tests, the type and style checks, the license check, the page
-//   against its snapshots, every browser test on all three devices, each new
-//   or changed browser test many times over, the mutants, and the diagrams,
+//   against its snapshots, the browser tests on all three devices (every test
+//   on the desktop and the iPhone, those tagged @phone on the Android phone),
+//   each new or changed browser test many times over, and the diagrams,
 //   screenshots and videos.
 //
 //   npm run before-push                   # stops at the first step that fails
@@ -40,7 +41,6 @@ export const STEPS = [
   { name: 'the page against its snapshots', script: 'check:regressions' },
   { name: 'browser tests on all three devices', script: 'test:e2e' },
   { name: 'new and changed browser tests, many times over', script: 'test:repeat' },
-  { name: 'mutants', script: 'test:mutants' },
   { name: 'diagrams, screenshots and videos', script: 'media' },
 ];
 

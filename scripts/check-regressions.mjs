@@ -10,8 +10,9 @@
 //                        fonts of the machine: whether a photo sits over its
 //                        cells, whether the page scrolls sideways, which
 //                        buttons show …
-//   lookups.txt          what every search, DX number and cassette number
-//                        finds (see scripts/lib/lookup-snapshot.mjs)
+//   lookups.txt          what a selection of searches, DX numbers and
+//                        cassette numbers finds (see
+//                        scripts/lib/lookup-snapshot.mjs)
 //
 // A difference fails the check and is printed. One that was meant is accepted
 // with `npm run check:regressions -- --update`; `git diff tests/regressions`

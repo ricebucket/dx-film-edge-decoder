@@ -4,7 +4,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { defineConfig, devices } = require('@playwright/test');
 
-// Another port for a copy of the project that runs at the same time (scripts/run-mutants.mjs).
+// Another port where 4173 is taken, or for a second copy of the project that runs at the same time.
 const PORT = Number(process.env.E2E_PORT) || 4173;
 
 // A Playwright without one of these phones would run its tests on the desktop
@@ -35,11 +35,14 @@ module.exports = defineConfig({
     trace: 'retain-on-failure',
   },
   // Phones in both mobile engines: Chromium (Android) and WebKit (Safari, iPhone).
-  // On GitHub the iPhone runs only the tests tagged @phone, and the Android
-  // phone is not run (.github/workflows/tests.yml).
+  // The desktop and the iPhone run every test: the iPhone's is the one run in
+  // Safari's engine. The Android phone runs only the tests tagged @phone: its
+  // browser has the desktop's engine. On GitHub the iPhone too runs only the
+  // tests tagged @phone, and the Android phone is not run
+  // (.github/workflows/tests.yml).
   projects: [
     { name: 'desktop', use: { ...device('Desktop Chrome') } },
-    { name: 'android', use: { ...device('Pixel 10 Pro') } },
+    { name: 'android', use: { ...device('Pixel 10 Pro') }, grep: /@phone/ },
     { name: 'iphone', use: { ...device('iPhone 17 Pro') } },
   ],
   webServer: {

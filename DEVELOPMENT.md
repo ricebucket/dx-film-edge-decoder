@@ -38,14 +38,21 @@ it stays that way.
   data, read [research/03](research/03-dx-numbers-and-registry.md) and
   [research/04](research/04-community-database.md).
 - Keep to one concern per change.
-- Add or adjust a test with it: a unit test in `tests/unit/`, or a browser test
-  in `tests/e2e/`.
+- A change in what the page does, in what the data build takes or refuses, or
+  in what is deployed comes with a test: a unit test in `tests/unit/`, or a
+  browser test in `tests/e2e/`. A bug that was found gets one test, with the
+  case that showed it. A reworded text, a comment, a document or a message of
+  a script needs none: `npm run check:regressions` shows a text of the page
+  that changed.
+- A test takes a representative selection of inputs: one typical case for a
+  rule, and one at each boundary where the code branches. It does not hold
+  what changes without a bug, such as the wording of a message, the text of a
+  source file or a count that grows.
 - Tag a browser test `@phone` if it works differently on a phone or runs only
-  there. `npm test` fails when the tag is missing.
+  there: the Android phone, and the iPhone on GitHub, run only the tagged
+  tests. `npm test` fails when the tag is missing.
 - In a browser test, take sizes and places that must agree in one step (one
   `page.evaluate`): a phone's strip scrolls a moment after it is drawn.
-- Add a mutant for it to `tests/mutants.mjs`: the change taken out again, beside
-  the test that must then fail.
 - A text of the page is looked up with `t()`, and goes into every language file
   in `site/js/i18n/` in the same change. The sources page is changed in each of
   its versions.
@@ -78,7 +85,7 @@ it stays that way.
 1. Before the change, copy `site/` to a folder outside the project.
 2. After it, run `npm run check:regressions -- --against <that folder>`. It
    lists every element of the page that moved or changed size.
-3. Run the browser tests on all three devices: `npm run test:e2e`.
+3. Run the browser tests: `npm run test:e2e`.
 
 ## When a particular part changes
 
@@ -113,17 +120,17 @@ it stays that way.
 1. `npm run before-push`. It runs these in turn and stops at the first that
    fails; `npm run before-push -- --keep-going` runs the rest all the same.
    - `npm test`: the unit tests. They also check that the data files, the
-     diagrams, the texts in every language, the list of mutants and the links
-     in the documents are up to date.
+     diagrams, the texts in every language and the links in the documents are
+     up to date.
    - `npm run check:types` and `npm run check:styles`.
    - `reuse lint`.
    - `npm run check:regressions`: the page against its snapshots.
-   - `npm run test:e2e`: every browser test on the desktop, the Android phone
-     and the iPhone. GitHub does not run the Android phone. Port 4173 must be
-     free (or set `E2E_PORT`).
+   - `npm run test:e2e`: every browser test on the desktop and on the iPhone,
+     and the tests tagged `@phone` on the Android phone, whose browser has the
+     desktop's engine. GitHub does not run the Android phone. Port 4173 must
+     be free (or set `E2E_PORT`).
    - `npm run test:repeat` for each browser test that is new or changed since
-     the last push: 20 times on each device.
-   - `npm run test:mutants`. Ports 4180 to 4183 must be free.
+     the last push: 20 times on each device that runs it.
    - `npm run media`. It records the videos again only when the screenshots
      changed. When only the videos show a change (the photo reader, say),
      `npm run before-push -- --videos` records them in any case.
@@ -160,8 +167,7 @@ GitHub does not run:
 
 - the browser tests on the Android phone;
 - the full accessibility scan in each language's second theme;
-- `npm run check:regressions`, `npm run test:mutants` and
-  `npm run test:repeat`;
+- `npm run check:regressions` and `npm run test:repeat`;
 - `npm run check:types` and `npm run check:styles`;
 - `reuse lint`;
 - `npm run media`.

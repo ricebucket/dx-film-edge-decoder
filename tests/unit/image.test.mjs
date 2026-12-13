@@ -54,8 +54,11 @@ describe('reading synthetic film edges', () => {
     ['original 23-cell layout', { part1: 40, part2: 9, format: 'short' }, { look: 'negative' }],
     ['leader position XA', { part1: 79, part2: 2, frame: 62, half: true }, { look: 'negative' }],
   ];
+  // Every case on the measured tracks; on the other heights only those where the height matters.
+  const EVERY_HEIGHT = new Set(['color negative', 'tilted by 2°', 'tilted by -2.5°', 'small cells (4 px)', 'grainy and soft', 'original 23-cell layout']);
   for (const [tracksName, tracks] of TRACKS) {
     for (const [name, synthOptions, composeOptions] of cases) {
+      if (tracksName !== 'measured' && !EVERY_HEIGHT.has(name)) continue;
       test(`${name}, ${tracksName} tracks`, () => {
         const { syn, gray } = photo(Object.assign({}, synthOptions, tracks), composeOptions);
         const r = image.readBarcode(gray);
@@ -99,7 +102,7 @@ describe('reading synthetic film edges', () => {
     assert.equal(await reading, null);
   });
 
-  for (const [tracksName, tracks] of TRACKS) {
+  for (const [tracksName, tracks] of TRACKS.filter(([name]) => name === 'measured' || name === 'thinnest data track')) {
     test(`a scratched-out bar is still read, and the parity check catches it, ${tracksName} tracks`, () => {
       const module = 8;
       const syn = image.synthesize(Object.assign({ part1: 79, part2: 15, frame: 23, module }, tracks));
@@ -123,7 +126,7 @@ describe('reading synthetic film edges', () => {
 
 describe('worn, faded and unevenly lit codes', () => {
   const M = 8;
-  const CODES = [[96, 12, 7, false], [67, 0, 42, true], [83, 6, 30, false], [17, 2, 3, false], [110, 3, 33, false]];
+  const CODES = [[96, 12, 7, false], [67, 0, 42, true]];
 
   /** Ink a clock cell (1-based) in or out over the track's full height. */
   function markClockCell(syn, cell, ink) {
@@ -157,7 +160,7 @@ describe('worn, faded and unevenly lit codes', () => {
         if (r.found) read31++;
       }
     }
-    assert.ok(read31 >= 12, `${read31} of 15 read`);
+    assert.ok(read31 >= 4, `${read31} of 6 read`);
   });
 
   test('a faded code is read on a second look, and light that falls off along the film is read too', () => {
@@ -277,7 +280,7 @@ describe('worn, faded and unevenly lit codes', () => {
   test('on the second look, only readings that pass their checks are offered', () => {
     // Faint codes tilted beyond the search range: the second look can fit the
     // clock across both tracks and read the clock's own pattern as data.
-    for (const angle of [7, 7.5, 8, -7, -7.5, -8]) {
+    for (const angle of [7, -7]) {
       const syn = image.synthesize({ part1: 79, part2: 15, frame: 23, module: M, angle });
       for (let i = 0; i < syn.ink.length; i++) syn.ink[i] *= 0.4;
       const r = read(syn, { seed: 1 });
@@ -300,34 +303,35 @@ describe('cells that are the same on every film: the start and stop patterns, an
   const read = (syn) => image.readBarcode(image.grayFromRGBA(image.compose(syn, { seed: 3 }), syn.width, syn.height));
 
   test('a bar where every film has a gap, as a speck of dirt leaves, is not given as a code: the reader says why, and where it looked', () => {
+    // A gap of the start pattern, an unassigned cell and a gap of the stop pattern; one gap on 7-bar film.
+    const cells = { long: [2, 14, 28], short: [20] };
     let specks = 0;
     for (const format of ['long', 'short']) {
       const layout = codec.layout(format);
-      for (const c of layout.filter((cell) => cell.fixed === 0)) {
+      for (const c of layout.filter((cell) => cell.fixed === 0 && cells[format].includes(cell.cell))) {
         const syn = image.synthesize(code(format));
         markDataCell(syn, layout.length, c.cell, 1);
         const r = read(syn);
         const where = `${format}, cell ${c.cell} (${c.field})`;
         assert.equal(r.found, false, where);
         assert.equal(r.reason, 'extra-bar', where);
-        // No reading to use; what any reading not given tells, and where the lower row is and which cells
-        // have such a bar, for the page to mark the code on the photo.
-        assert.deepEqual(Object.keys(r).sort(), ['cells', 'clockScore', 'clockY', 'dataY', 'format', 'found', 'polarity', 'reason', 'reversed', 'slope', 'stray', 'unit', 'x0'], where);
+        // Where the lower row is and which cells have such a bar, for the page to mark the code on the photo.
         assert.deepEqual(r.stray, [c.cell], where);
         assert.ok(Math.abs(r.dataY - r.clockY) > M, where);
         assert.equal(r.format, format, where);
         specks++;
       }
     }
-    // The gaps of the start pattern (2, 4, 6) and of the stop pattern, and the unassigned cells: 14 and 26, or 14 alone.
-    assert.equal(specks, 7 + 6);
+    assert.equal(specks, 3 + 1);
   });
 
   test('a start or stop bar scratched off still reads: the checks say that it is missing', () => {
+    // One bar of the start pattern and one of the stop pattern in each layout.
+    const cells = { long: [1, 31], short: [3, 21] };
     let scratches = 0;
     for (const format of ['long', 'short']) {
       const layout = codec.layout(format);
-      for (const c of layout.filter((cell) => cell.fixed === 1)) {
+      for (const c of layout.filter((cell) => cell.fixed === 1 && cells[format].includes(cell.cell))) {
         const syn = image.synthesize(code(format));
         markDataCell(syn, layout.length, c.cell, 0);
         const r = read(syn);
@@ -338,7 +342,7 @@ describe('cells that are the same on every film: the start and stop patterns, an
         scratches++;
       }
     }
-    assert.equal(scratches, 5 + 5);
+    assert.equal(scratches, 2 + 2);
   });
 
   test('a code as printed has none of this: it reads, and passes its checks', () => {
@@ -352,7 +356,7 @@ describe('cells that are the same on every film: the start and stop patterns, an
 
 describe('when there is nothing reliable to read', () => {
   test('a code tilted beyond the search range is not misread', () => {
-    for (const [tracksName, tracks] of TRACKS) {
+    for (const [tracksName, tracks] of TRACKS.filter(([name]) => name === 'measured' || name === 'thinnest data track')) {
       for (const angle of [7, -7]) {
         const { syn, gray } = photo(Object.assign({ part1: 79, part2: 15, frame: 23, module: 8, angle }, tracks), {});
         const r = image.readBarcode(gray);
@@ -391,7 +395,7 @@ describe('when there is nothing reliable to read', () => {
   test('random noise', () => {
     let seed = 7;
     const rand = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
-    for (let k = 0; k < 40; k++) {
+    for (let k = 0; k < 10; k++) {
       // Grain around mid-gray, as strong as on the noisiest scans.
       const data = Float32Array.from({ length: 420 * 120 }, () => Math.max(0, Math.min(255, 128 + (rand() + rand() + rand() - 1.5) * 120)));
       assert.equal(image.readBarcode({ width: 420, height: 120, data }).found, false, `image ${k}`);

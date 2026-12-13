@@ -69,7 +69,6 @@ tests/unit/           单元测试（node:test）
 tests/e2e/            浏览器和无障碍测试（Playwright、axe-core）
 tests/regressions/    页面和查询所显示内容的快照
 tests/fixtures/       测试自带的自定义胶片
-tests/mutants.mjs     故意改坏一处的代码，以及此时必须失败的测试
 .github/workflows/    测试和 GitHub Pages 部署
 tsconfig.json,
 globals.d.ts          `npm run check:types` 的设置
@@ -83,7 +82,6 @@ DEVELOPMENT.zh-CN.md  每一次修改、推送之前和推送之后的步骤
 npm test                    # 单元测试（不需要浏览器）
 npm run test:e2e            # 浏览器测试：桌面、Android 手机、iPhone
 npm run check:regressions   # 把页面与它的快照比较
-npm run test:mutants        # 用改坏一处的代码检验测试
 npm run check:types         # 从未使用的代码、未定义的名称、参数过多的调用
 npm run check:styles        # 没有任何地方用到的样式规则和类名
 npm run before-push         # 依次运行以上各项，然后生成图片和视频：推送之前的步骤
@@ -91,7 +89,7 @@ npm run before-push         # 依次运行以上各项，然后生成图片和�
 
 浏览器测试在 Chromium 中以桌面屏幕和 Pixel 10 Pro 运行，并在 Safari 的内核 WebKit 中以 iPhone 17 Pro 运行。只想运行其中一种时，加上 `-- --project=desktop`（或 `android`、`iphone`）。浏览器测试还包括用 [axe-core](https://github.com/dequelabs/axe-core) 进行的无障碍检查（它的 WCAG 2.2 A 级和 AA 级规则），覆盖每种语言以及浅色和深色模式。
 
-在 GitHub 上，为了节省时间，浏览器测试分成五个任务同时运行：全部测试都在桌面上运行，分成四份；iPhone 只运行标记为 `@phone` 的测试，也就是在手机上表现不同或只在手机上运行的测试。有一项单元测试检查这些标记。Android 手机不在 GitHub 上运行。对整个页面的无障碍检查是耗时最长的测试，在 GitHub 上每种语言只在一种主题下运行：英文在浅色主题下，中文在深色主题下。在本地机器上，`npm run test:e2e` 会在三种设备上运行全部测试，并在每种语言和每种主题下运行这项检查。
+在 GitHub 上，为了节省时间，浏览器测试分成五个任务同时运行：全部测试都在桌面上运行，分成四份；iPhone 只运行标记为 `@phone` 的测试，也就是在手机上表现不同或只在手机上运行的测试。有一项单元测试检查这些标记。Android 手机不在 GitHub 上运行。对整个页面的无障碍检查是耗时最长的测试，在 GitHub 上每种语言只在一种主题下运行：英文在浅色主题下，中文在深色主题下。在本地机器上，`npm run test:e2e` 会在桌面和 iPhone 上运行全部测试，并在每种语言和每种主题下运行这项检查；在 Android 手机上只运行带标记的测试，因为它的浏览器与桌面使用同一种引擎。
 
 单元测试除了 Node 之外不需要别的东西。浏览器测试使用 [Playwright](https://playwright.dev/) 和 axe-core，它们有意**不**作为本项目的依赖。请在本文件夹之外安装一次：可以全局安装（如果全局 npm 文件夹需要，就加上 `sudo`），也可以安装在上级文件夹中，例如主目录：
 
@@ -108,7 +106,7 @@ cd ~ && npm install @playwright/test @axe-core/playwright && npx playwright inst
 
 `npm run check:regressions` 用来发现并非有意的改动。它在每种语言和三种屏幕尺寸下打开页面的各个主要状态，并把页面显示的内容与 `tests/regressions/` 中的快照比较。那里还有一份记录查询结果的快照，由 `npm test` 检查。改动是有意的时候，`npm run check:regressions -- --update` 会重新写出快照，`git diff tests/regressions` 则显示有哪些变化。如果一项改动不应该移动任何东西，`npm run check:regressions -- --against` 会把页面与上一次提交比较，精确到每个元素的位置和大小。它同样需要 Playwright，不在 GitHub 上运行。
 
-`npm run test:mutants` 检验的是测试本身。`tests/mutants.mjs` 列出一批变异体：每一个都是故意改坏一处的代码（例如把某项修复重新去掉），旁边写明此时必须失败的测试。这条命令在项目的副本中逐个尝试它们；如果某个变异体的测试仍然通过，它会报告出来：这项测试已经不再守护它原本要守护的东西。`--` 之后的词按名称挑选变异体（`npm run test:mutants -- mirror`）。每项修复都带有测试，每项测试都带有变异体；代码改动后，如果某个变异体的文字已不在它的文件中，`npm test` 会失败。新增或修改过的浏览器测试，在可以信任之前还要连续运行 20 次：`npm run test:repeat -- -g "测试名称中的词"`。这两条命令都不在 GitHub 上运行。
+新增或修改过的浏览器测试，在可以信任之前要连续运行 20 次：`npm run test:repeat -- -g "测试名称中的词"`。这条命令不在 GitHub 上运行。
 
 `npm run check:types` 和 `npm run check:styles` 不运行代码，只读代码，用于在评审之前先检查一遍。前者用 [TypeScript](https://www.typescriptlang.org/) 编译器直接检查现有的 JavaScript（不构建任何东西），报告从未使用或永远执行不到的代码、未定义的名称，以及参数比函数所接受的更多的调用。TypeScript 同样不是本项目的依赖：请在本文件夹之外安装一次，`cd ~ && npm install typescript @types/node`（也可以全局安装，或者把 `TYPESCRIPT_DIR` 设为包含它的那个 `node_modules` 文件夹）。后者不需要安装任何东西：它报告样式表中针对没有任何页面或脚本提到的类名的规则，以及页面和脚本设置了却没有任何地方用到的类名。这两条命令都不在 GitHub 上运行。
 

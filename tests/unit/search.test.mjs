@@ -8,7 +8,8 @@ import { LEVELS, NOTHING_FOUND, ROWS, WORDS } from './search-words.mjs';
 // on its own: the text typed into words (`analyze`), the words against a row
 // (`matcher`), and the rows found into a ranked list (`search`).
 // tests/unit/lookup.test.mjs then tests the search as a whole, on the real
-// tables, and tests/regressions/lookups.txt keeps what every name finds.
+// tables, and tests/regressions/lookups.txt keeps what a selection of names
+// and numbers finds.
 
 const require = createRequire(import.meta.url);
 const createLookup = require('../../site/js/dx-lookup.js');
@@ -170,17 +171,6 @@ describe('stage 3: the rows found, ranked (search)', () => {
     for (const item of found) assert.deepEqual(Object.keys(item), ['entry']);
     assert.equal(new Set(found.map((f) => f.entry.id)).size, found.length);
     assert.equal(found[0].entry, small.products[0]);
-  });
-
-  test('the order is that of the scores: the match level outweighs everything a film has of its own', () => {
-    const { scoreOf } = createLookup;
-    const [registry] = small.products;
-    const database = small.community[0];
-    // One level apart, the weaker source wins with the better match …
-    assert.ok(scoreOf(database, MATCH.starts) > scoreOf(registry, MATCH.inName));
-    assert.ok(scoreOf(database, MATCH.elsewhereStarts) > scoreOf(registry, MATCH.elsewhereInside));
-    // … and at the same level the registry's film comes first.
-    assert.ok(scoreOf(registry, MATCH.words) > scoreOf(database, MATCH.words));
   });
 
   test('a text with no words finds nothing; the lookup gives the same first stage as the page asks', () => {

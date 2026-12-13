@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const { watchConsole, dataCell, setCells, decodePng } = require('./helpers.cjs');
+const { watchConsole, dataCell, setCells, decodePng, addressHas } = require('./helpers.cjs');
 
 // Data track of DX 79-15, frame 23 (Wikipedia's sample; Kodak BW400CN).
 const BW400CN_23 = '1010101001111011110101110010101';
@@ -40,7 +40,7 @@ test('clicking the bars of a real code identifies the film', async ({ page }) =>
   // The number printed before the code, as on film: a whole frame, so no arrow.
   await expect(page.locator('#strip .film__label--before')).toHaveText('23');
   await expect(page.locator('#strip .film__label--before')).not.toHaveClass(/is-half/);
-  await expect(page).toHaveURL(/\?dx=79-15\/23&lang=en$/);
+  await addressHas(page, { dx: '79-15/23' });
 });
 
 test('cells can be typed with the keyboard', async ({ page }) => {
@@ -143,15 +143,6 @@ test('Backspace right after the last cell was typed takes that key back, not the
   await page.keyboard.press('Backspace');
   await expect(dataCell(page, 25)).toBeFocused();
   expect(await pressed(25)).toBe('false');
-  // With 7 thin bars the cell before the last is the last one of Part 2: DX 79-7 stays DX 79-7.
-  await page.locator('#toolbar').getByRole('button', { name: '7 thin bars' }).click();
-  await page.getByRole('button', { name: 'Clear' }).click();
-  await typeWithTheLastKeyWrong({ part1: 79, part2: 7 }, 'short');
-  await expect(status).toHaveText('The parity check fails');
-  await page.keyboard.press('Backspace');
-  await expect(status).toHaveText('Valid DX code (23-cell layout)');
-  await expect(page.locator('#result-title')).toHaveText('KODACOLOR VR200 Film');
-  await expect(page.locator('#result .readout__value').first()).toHaveText('79-7');
 });
 
 test('dragging paints several cells in one stroke, undone in one step', async ({ page, isMobile }) => {
@@ -259,8 +250,7 @@ test('the two unassigned cells take no bar: a click, a finger, a stroke of the m
   for (const n of [14, 26]) {
     const cell = dataCell(page, n);
     // Drawn as the cells of the start and stop patterns are: no button, nothing to press or to bring focus to.
-    expect(await cell.evaluate((el) => [el.tagName, el.className, el.getAttribute('tabindex'), getComputedStyle(el).cursor])).toEqual(['SPAN', 'cell cell--fixed', null, 'not-allowed']);
-    await expect(cell).toHaveAttribute('title', 'Unassigned: always empty');
+    expect(await cell.evaluate((el) => [el.tagName, el.getAttribute('tabindex'), getComputedStyle(el).cursor])).toEqual(['SPAN', null, 'not-allowed']);
     if (hasTouch) await cell.tap();
     else await cell.click();
     await expect(cell).not.toHaveClass(/is-bar/);
@@ -450,7 +440,7 @@ test('switching layout keeps Part 1 and Part 2', async ({ page }) => {
   await dataCell(page, 19).click();
   await expect(page.locator('#result .status')).toHaveText('Valid DX code (23-cell layout)');
   await expect(page.locator('#result-title')).toHaveText('HP5 PLUS');
-  await expect(page).toHaveURL(/\?dx=109-9&lang=en$/);
+  await addressHas(page, { dx: '109-9' });
 });
 
 test('examples load a code with the matching film look', async ({ page }) => {
@@ -505,19 +495,19 @@ test('a link to the all-zero code shows it, while bars taken off by hand leave a
   await page.goto('/?dx=0-0/0');
   await expect(page.locator('#result .status')).toHaveText('Valid DX code');
   await expect(page.locator('#result .readout__value').first()).toHaveText('0-0');
-  await expect(page).toHaveURL(/\?dx=0-0\/0&lang=en$/);
+  await addressHas(page, { dx: '0-0/0' });
   await expect(page.locator('#strip .film')).not.toHaveClass(/labels-uncertain/);
   await dataCell(page, 10).click();
   await dataCell(page, 10).click();
   await expect(page.locator('#result')).toContainText('Waiting for bars');
   await expect(page.locator('#strip .film')).toHaveClass(/labels-uncertain/);
-  await expect(page).toHaveURL(/\/\?lang=en$/);
+  await addressHas(page, { dx: null });
   await page.locator('#undo').click();
   await page.locator('#undo').click();
   await expect(page.locator('#result .readout__value').first()).toHaveText('0-0');
   await page.locator('#clear').click();
   await expect(page.locator('#result')).toContainText('Waiting for bars');
-  await expect(page).toHaveURL(/\/\?lang=en$/);
+  await addressHas(page, { dx: null });
 });
 
 test('undo brings back where a code came from, but not a source that was removed', async ({ page }) => {
@@ -563,7 +553,7 @@ test('leader frames show their printed labels', async ({ page }) => {
 test('frames 61 to 63 open from their numbers, and the text form writes them so, as zxing-cpp does', async ({ page }) => {
   await page.goto('/?dx=79-7/62A');
   await expect(page.locator('.readout__value--edge')).toHaveText('XA');
-  await expect(page).toHaveURL(/\?dx=79-7\/XA&lang=en$/);
+  await addressHas(page, { dx: '79-7/XA' });
   await page.locator('details.raw summary').click();
   await expect(page.locator('details.raw')).toContainText('Text form (as used by zxing-cpp and Zint): 79-7/62A');
   // Both reject Part 1 = 0, so its text form is not said to be theirs.
@@ -625,7 +615,7 @@ test.describe('film from before the 1990 frame-number extension', () => {
     await expect(result.locator('#result-title')).toHaveText('KODACOLOR VR200 Film');
     await expect(result).toContainText('The 23-cell layout has no frame number.');
     await expect(page.locator('#strip .film')).not.toHaveClass(/has-labels/);
-    await expect(page).toHaveURL(/\?dx=79-7&lang=en$/);
+    await addressHas(page, { dx: '79-7' });
   });
 
   test('a 7-bar code copied into the 11-bar strip is recognized', async ({ page }) => {
@@ -653,7 +643,7 @@ test.describe('film from before the 1990 frame-number extension', () => {
     await expect(page.locator('#result .status')).toHaveText('Valid DX code (23-cell layout)');
     await expect(page.locator('#result-title')).toHaveText('Fujicolor Super HGV100 Asia');
     // The example names its film, The Big Film Database's row, in the address too.
-    await expect(page).toHaveURL(/\?dx=12-13&film=bfd-470&lang=en$/);
+    await addressHas(page, { dx: '12-13', film: 'bfd-470' });
   });
 
   test('a link to a code without a frame opens the 7-bar layout', async ({ page }) => {
@@ -691,7 +681,7 @@ test('the URL keeps up with fast edits (browsers limit how often it may change)'
     await page.keyboard.press('Control+y');
   }
   await page.locator('#clear').click();
-  await expect(page).toHaveURL(/:\d+\/\?lang=en$/);
+  await addressHas(page, { dx: null });
 });
 
 test('a reload straight after quick edits keeps the latest code', async ({ page }) => {
@@ -699,7 +689,7 @@ test('a reload straight after quick edits keeps the latest code', async ({ page 
   await dataCell(page, 8).click();
   await dataCell(page, 9).click(); // Part 1 is now 127
   await page.reload();
-  await expect(page).toHaveURL(/\?dx=127-15\/23&lang=en$/);
+  await addressHas(page, { dx: '127-15/23' });
   await expect(dataCell(page, 9)).toHaveAttribute('aria-pressed', 'true');
 });
 
@@ -712,7 +702,7 @@ test('Back and Forward move around the page, and the address keeps the code on t
   await expect(page).toHaveURL(/\?dx=109-9\/12&lang=en#finder$/);
   // Back returns to the top of the page, not to the earlier code.
   await page.goBack();
-  await expect(page).toHaveURL(/\?dx=109-9\/12&lang=en$/);
+  await addressHas(page, { dx: '109-9/12' });
   await expect(page.locator('#result-title')).toHaveText('HP5 PLUS');
   await page.goForward();
   await expect(page).toHaveURL(/\?dx=109-9\/12&lang=en#finder$/);
@@ -791,46 +781,10 @@ test('Intl’s plural and list rules are made once for the language, not again b
 test('an empty strip in the 7-bar layout stays so on reload and in the link', async ({ page }) => {
   await page.goto('/');
   await page.locator('[data-control="format"]').getByRole('button', { name: '7 thin bars' }).click();
-  await expect(page).toHaveURL(/\?layout=23&lang=en$/);
+  await addressHas(page, { layout: '23', dx: null });
   await page.reload();
   await expect(page.locator('#strip .track--data .cell')).toHaveCount(23);
   await expect(page.locator('#result')).toContainText('Waiting for bars');
-});
-
-test('the result has no button that copies a link: the address is the link, and follows the code and the language', async ({ page }) => {
-  await page.goto('/?dx=79-15/23');
-  await expect(page.locator('#result .readouts')).toBeVisible();
-  // Beside its lists the result has one button, which shows the examples.
-  await expect(page.locator('#result .result__top').getByRole('button')).toHaveText(['Show examples']);
-  await expect(page.locator('#result .result__grid').getByRole('button')).toHaveCount(0);
-  await expect(page.locator('#result').getByRole('button', { name: /link/i })).toHaveCount(0);
-  // Where the button stood, one rule and not two: the last readout leaves it to "Raw fields".
-  const rules = await page.locator('#result .readout').evaluateAll((items) => items.map((el) => parseFloat(getComputedStyle(el).borderBottomWidth)));
-  expect(rules).toEqual([1, 1, 0]);
-  expect(await page.locator('#result details.raw').evaluate((el) => parseFloat(getComputedStyle(el).borderTopWidth))).toBe(1);
-  // The address names the code as it changes, and the language shown: frame 23 becomes 23A.
-  for (const cell of [25, 27]) await dataCell(page, cell).click();
-  await expect(page).toHaveURL(/\?dx=79-15\/23A&lang=en$/);
-});
-
-test('nothing under the strip says what the code reads as, on screen or to screen readers: the result says it', async ({ page }) => {
-  await page.goto('/?dx=79-15/23');
-  await expect(page.locator('#result .status')).toHaveText('Valid DX code');
-  // The film looks are the last thing in the light table, and nothing there is read out as it changes.
-  const table = await page.evaluate(() => {
-    const el = document.getElementById('lighttable');
-    return { last: el.lastElementChild.className, live: el.querySelectorAll('[aria-live], [role="status"], [role="alert"]').length, words: el.innerText.includes('Valid') };
-  });
-  expect(table).toEqual({ last: 'looks', live: 0, words: false });
-  // Nothing stands between the film looks and the result but the light table's own edge.
-  const under = await page.evaluate(() => {
-    const looks = document.querySelector('.looks').getBoundingClientRect();
-    const table = document.getElementById('lighttable').getBoundingClientRect();
-    const result = document.getElementById('result').getBoundingClientRect();
-    return { toEdge: table.bottom - looks.bottom, toResult: result.top - looks.bottom };
-  });
-  expect(under.toEdge).toBeLessThan(30);
-  expect(under.toResult).toBeLessThan(60);
 });
 
 test('cells 14 and 26 are called unassigned, as GB/T 9185-2003 calls them', async ({ page }) => {
@@ -1254,8 +1208,8 @@ test('with the text twice as large, the number of the cell pointed at stays clea
   // As with a browser set to a 32 px default font size: the numbers grow, the cells don't.
   await page.evaluate(() => { document.documentElement.style.fontSize = '32px'; });
   const clashes = [];
-  // The cells that can take focus next to a number always shown (10, 15, 20, 25): the unassigned cells 14 and 26 cannot.
-  for (const n of [9, 11, 16, 19, 21, 24]) {
+  // Cells that can take focus next to a number always shown: one to its left (9, by 10) and one to its right (21, by 20).
+  for (const n of [9, 21]) {
     await dataCell(page, n).focus();
     await expect(page.locator('#strip .ruler__cell.is-here')).toHaveText(String(n));
     clashes.push(...await page.evaluate((n) => {

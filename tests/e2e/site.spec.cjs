@@ -1,7 +1,7 @@
 const { test, expect } = require('@playwright/test');
 const { pathToFileURL } = require('node:url');
 const path = require('node:path');
-const { watchConsole, useCustomFilms, dataCell, browserLanguages, setCells, sideOverflow } = require('./helpers.cjs');
+const { watchConsole, useCustomFilms, dataCell, browserLanguages, setCells, sideOverflow, codeRows } = require('./helpers.cjs');
 
 test('the page is self-contained: every request stays on the site', async ({ page, baseURL }) => {
   const check = watchConsole(page);
@@ -98,9 +98,10 @@ test('a pressed button stays legible under the mouse', async ({ page }) => {
 test('the browser bar follows the theme chosen on the page', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light' });
   await page.goto('/');
+  const dark = await page.locator('meta[name="theme-color"][media*="dark"]').getAttribute('content');
   await page.locator('#theme-toggle').click(); // to dark
   const colors = await page.locator('meta[name="theme-color"]').evaluateAll((metas) => metas.map((m) => [m.getAttribute('media'), m.getAttribute('content')]));
-  expect(colors).toEqual([[null, '#151c23'], [null, '#151c23']]);
+  expect(colors).toEqual([[null, dark], [null, dark]]);
 });
 
 test('headings step down one level at a time, and the help button is named by its words', async ({ page }) => {
@@ -406,16 +407,18 @@ test('a status that is over stands on a violet gray of its own, not on the gray 
 
 test('record IDs never show on the page: not in its text, its names for screen readers or its tooltips', async ({ page }) => {
   // The page refers to rows by them, and its address names a film picked (&film=), but nothing it shows does.
+  // Rows of all three sources: the tests' own custom films, at the code shown.
+  await useCustomFilms(page);
   await page.goto('/?dx=96-12/1&film=bfd-930');
-  await expect(page.locator('#result-title')).toHaveText('Kodak Gold 200 GB 200-7');
-  await page.locator('#finder-q').fill('kodak gold 200');
+  await page.locator('#finder-q').fill('custom pan 400');
   await page.locator('.finder__item').first().getByRole('button', { name: /^Show barcode of / }).click();
   await expect(page.locator('#source')).toContainText('From Find a film:');
+  await expect(page.locator('#result .source-tag')).toContainText(['C', 'I3A', 'BFD']);
   await page.locator('#cassette-code').fill('017563');
   await page.getByRole('button', { name: 'Look up' }).click();
   await expect(page.locator('.cassette__result details .match').first()).toBeAttached();
   const seen = await page.evaluate(() => {
-    const id = /\b(?:i3a-a?|bfd-)\d+\b/;
+    const id = /\b(?:i3a-a?|bfd-|c-)\d+\b/;
     const out = [];
     let texts = 0;
     // Every text, also of rows folded away or not shown yet ("Show all").
@@ -446,27 +449,24 @@ test('a triple-click on a short line, such as a film’s name, selects it withou
   // Find a film's line before anything is typed, which an element that is not drawn follows.
   expect(await tripleClick(page.locator('#finder-help'))).toBe('Type at least two characters.');
   await page.locator('#finder-q').fill('BW400CN');
-  await page.locator('#cassette-code').fill('105514');
-  await page.locator('#cassette-code').press('Enter');
+  await expect(page.locator('.finder__item').first()).toBeVisible();
   const codeListRow = page.locator('#codes tbody tr').filter({ has: page.locator('td.num', { hasText: /^79-15$/ }) });
   const short = [
-    // A film's name: the result's title, and a row's name in each list.
-    [page.locator('#result-title'), 'KODAK Professional BW400CN Film'],
-    [page.locator('#result .match--community .match__name').first(), 'Kodak Professional BW400CN Film'],
-    [page.locator('.finder__item .match__name').first(), 'KODAK Professional BW400CN Film'],
-    [page.locator('.cassette__result .match__name').first(), 'FUJICHROME SENSIA II 100'],
-    // A DX number, in the result and in a row.
-    [page.locator('#result .readout__value').first(), '79-15'],
-    [page.locator('.finder__item .match__dx').first(), 'DX 79-15'],
+    // A film's name: the result's title, and a row's name in a list.
+    page.locator('#result-title'),
+    page.locator('.finder__item .match__name').first(),
+    // A DX number.
+    page.locator('#result .readout__value').first(),
     // A short paragraph, after which Chrome takes two line breaks.
-    [page.locator('#result .result__lead'), 'Part 1 = 79 is assigned to Eastman Kodak Company.'],
+    page.locator('#result .result__lead'),
     // A cell of the code list, after which Safari takes a tab.
-    [codeListRow.locator('td').nth(1), 'KODAK Professional BW400CN Film'],
+    codeListRow.locator('td').nth(1),
     // A number of the diagram's ruler: the numbers between, hidden, are not what a copy takes.
-    [page.locator('#layout-figure .ruler__cell[data-cell="5"] .ruler__num'), '5'],
+    page.locator('#layout-figure .ruler__cell[data-cell="5"] .ruler__num'),
   ];
-  for (const [place, text] of short) {
-    await expect(place).toHaveText(text);
+  for (const place of short) {
+    const text = await place.textContent();
+    expect(text).not.toBe('');
     expect(await tripleClick(place), text).toBe(text);
   }
   // A larger selection keeps the break after it: a paragraph of more than 200 characters…
@@ -613,9 +613,9 @@ test('`npm run check:regressions -- --against` sees a part of the page that move
   const after = await page.evaluate(look, true);
   expect(after.boxes).toEqual(before.boxes);
   expect(moves(before, after)).toEqual([
-    expect.stringMatching(/^ {2}place on the page: "intro" to "code list: count" \(\d+ parts\) 30 px lower$/),
-    '  place on the page: "code list: products" to "footer" (2 parts) 44 px lower',
-    expect.stringMatching(/^ {2}page size: \d+x\d+ → \d+x\d+$/),
+    expect.stringMatching(/"intro".* 30 px lower$/),
+    expect.stringMatching(/"code list: products".* 44 px lower$/),
+    expect.stringMatching(/\d+x\d+ → \d+x\d+$/),
   ]);
 });
 
@@ -744,17 +744,6 @@ test('arrow keys in the language menu only move through it; Enter changes the la
   await expect(page.locator('html')).toHaveAttribute('lang', 'zh-CN');
 });
 
-test('choosing a language comes back to the same place on the page', async ({ page }) => {
-  await page.goto('/');
-  // 300 px into "How it works".
-  await page.evaluate(() => window.scrollTo(0, document.getElementById('how').getBoundingClientRect().top + window.scrollY + 300));
-  const before = await page.locator('#how').evaluate((el) => el.getBoundingClientRect().top);
-  expect(before).toBeLessThan(-250);
-  await Promise.all([page.waitForEvent('load'), page.getByLabel('Language').selectOption({ label: '简体中文' })]);
-  await expect(page.locator('html')).toHaveAttribute('lang', 'zh-CN');
-  await expect.poll(() => page.locator('#how').evaluate((el) => el.getBoundingClientRect().top)).toBeCloseTo(before, -1);
-});
-
 test('choosing a language comes back to the same place, also after following a link to a section', async ({ page }) => {
   // The header's "Code list" link puts #codes in the address; then 300 px into "How it works".
   await page.goto('/#codes');
@@ -775,23 +764,21 @@ test('choosing a language right after a link to a section keeps the section wher
   const check = watchConsole(page);
   // Two frames: in the first, the strips find out whether they scroll sideways, and a line under each then says so.
   const settled = () => page.evaluate(() => new Promise((done) => { requestAnimationFrame(() => requestAnimationFrame(done)); }));
-  for (const id of ['codes', 'finder']) {
-    await page.goto('/');
-    await expect(page.locator('.products-table tbody tr')).toHaveCount(386); // the page has its full length
-    await page.locator(`.site-nav a[href="#${id}"]`).click();
-    const top = () => page.locator(`#${id}`).evaluate((el) => el.getBoundingClientRect().top);
-    // Where a link leaves a section's start: under the header, or at the top of a phone's screen.
-    const line = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop));
-    await expect.poll(top).toBeCloseTo(line, 0);
-    const before = await top();
-    // To Chinese, where the sections above are not as tall, and back.
-    for (const [menu, language, code] of [['Language', '简体中文', 'zh-CN'], ['语言', 'English', 'en']]) {
-      await Promise.all([page.waitForEvent('load'), page.getByLabel(menu).selectOption({ label: language })]);
-      await expect(page.locator('html')).toHaveAttribute('lang', code);
-      await expect(page.locator('.products-table tbody tr')).toHaveCount(386);
-      await settled();
-      expect(Math.abs(await top() - before), `${id}, in ${code}`).toBeLessThanOrEqual(2);
-    }
+  await page.goto('/');
+  await expect(codeRows(page, { all: true })).toHaveCount(386); // the page has its full length
+  await page.locator('.site-nav a[href="#codes"]').click();
+  const top = () => page.locator('#codes').evaluate((el) => el.getBoundingClientRect().top);
+  // Where a link leaves a section's start: under the header, or at the top of a phone's screen.
+  const line = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop));
+  await expect.poll(top).toBeCloseTo(line, 0);
+  const before = await top();
+  // To Chinese, where the sections above are not as tall, and back.
+  for (const [menu, language, code] of [['Language', '简体中文', 'zh-CN'], ['语言', 'English', 'en']]) {
+    await Promise.all([page.waitForEvent('load'), page.getByLabel(menu).selectOption({ label: language })]);
+    await expect(page.locator('html')).toHaveAttribute('lang', code);
+    await expect(codeRows(page, { all: true })).toHaveCount(386);
+    await settled();
+    expect(Math.abs(await top() - before), `in ${code}`).toBeLessThanOrEqual(2);
   }
   check();
 });

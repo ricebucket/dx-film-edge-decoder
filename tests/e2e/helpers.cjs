@@ -3,6 +3,21 @@ const { readFileSync } = require('node:fs');
 const { join } = require('node:path');
 const { deflateSync, inflateSync } = require('node:zlib');
 
+/**
+ * Waits until the address holds these parts, each a text, a pattern, or null
+ * for a part that must not be there: `addressHas(page, { dx: '39-1/1', film: null })`.
+ * Only the parts named are looked at, so a test that is not about the language
+ * does not hold it, and does not fail when the address gains another part.
+ */
+async function addressHas(page, parts) {
+  const names = Object.keys(parts);
+  const wanted = Object.fromEntries(names.map((name) => [name, parts[name] instanceof RegExp ? expect.stringMatching(parts[name]) : parts[name]]));
+  await expect.poll(() => {
+    const query = new URL(page.url()).searchParams;
+    return Object.fromEntries(names.map((name) => [name, query.get(name)]));
+  }).toEqual(wanted);
+}
+
 /** Fail the test on any console error or uncaught exception. */
 function watchConsole(page) {
   const problems = [];
@@ -30,6 +45,9 @@ async function useCustomFilms(page) {
 }
 
 const dataCell = (page, n) => page.locator(`#strip .track--data [data-cell="${n}"]`);
+
+/** The code list's rows: those its menus leave shown, or with `{ all: true }` every row, shown or not. */
+const codeRows = (page, { all = false } = {}) => page.locator(all ? '.products-table tbody tr' : '.products-table tbody tr:visible');
 
 /** As in a browser set to these languages, the most wanted first: for the pages this page opens from now on. */
 const browserLanguages = (page, tags) => page.addInitScript((list) => {
@@ -163,4 +181,4 @@ function decodePng(png) {
   return { width, height, data: rgba };
 }
 
-module.exports = { watchConsole, useCustomFilms, dataCell, browserLanguages, setCells, sideOverflow, encodePng, decodePng };
+module.exports = { addressHas, watchConsole, useCustomFilms, dataCell, codeRows, browserLanguages, setCells, sideOverflow, encodePng, decodePng };

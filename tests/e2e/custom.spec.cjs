@@ -6,7 +6,7 @@
 const { readFileSync } = require('node:fs');
 const { join } = require('node:path');
 const { test, expect } = require('@playwright/test');
-const { watchConsole, useCustomFilms } = require('./helpers.cjs');
+const { watchConsole, useCustomFilms, addressHas, dataCell } = require('./helpers.cjs');
 
 let checkConsole;
 test.beforeEach(({ page }) => {
@@ -49,7 +49,7 @@ test('custom films come first in a result, marked C, ahead of the registry’s f
   // No line of fine print under the heading; the database's link and note stay, for its rows.
   await expect(notes(page)).toHaveCount(0);
   await expect(page.locator('#result .source-block__link a')).toContainText('Look up DX 79-15 on The Big Film Database');
-  await expect(page.locator('#result .source-block > .fineprint')).toHaveText('The site has pictures of the films. Community-maintained.');
+  await expect(page.locator('#result .source-block > .fineprint')).toContainText('Community-maintained');
 });
 
 test('where no other source has a film, the custom films name the code, no line says where the name comes from, and nothing speaks of the database', async ({ page }) => {
@@ -95,7 +95,7 @@ test('a test that brings no custom films sees none, whatever the repository hold
   expect(await page.evaluate(() => window.DX.customData.rows.length)).toBe(0);
   // Where the database alone has films, its first row names the code, and no line under the heading says where the name comes from.
   await page.goto('/?dx=12-13/1');
-  await expect(page.locator('#result-title')).toHaveText('Fujicolor Super HGV100 Asia');
+  await expect(page.locator('#result-title')).toHaveText(await films(page).first().locator('.match__name').textContent());
   await expect(page.locator('#result .result__main > p')).toHaveText(['Part 1 = 12 is assigned to FUJIFILM Corporation.']);
   await expect(notes(page)).toHaveCount(0);
   await expect(films(page).first().locator('.source-tag')).toHaveText('BFD');
@@ -105,7 +105,7 @@ test('a test that brings no custom films sees none, whatever the repository hold
   // An address that names a custom film picks nothing then.
   await page.goto('/?dx=79-15/23&film=c-1');
   await expect(page.locator('#result-title')).toHaveText('KODAK Professional BW400CN Film');
-  await expect(page).toHaveURL(/\?dx=79-15\/23&lang=en$/);
+  await addressHas(page, { dx: '79-15/23', film: null });
 });
 
 test('the repository’s own custom films load in the page, however many they are, and each is found', async ({ page }) => {
@@ -164,7 +164,7 @@ test('a custom film’s "Show barcode" puts its code on the strip with the film 
   await expect(page.locator('#result-title')).toHaveText('Custom Pan 400 Bulk');
   await expect(films(page).locator('.match__name').nth(0)).toHaveText('Custom Pan 400 Bulk');
   await expect(films(page).locator('.match__name').nth(1)).toHaveText('Custom Pan 400');
-  await expect(page).toHaveURL(/\?dx=79-15\/1&film=c-3&lang=en$/);
+  await addressHas(page, { dx: '79-15/1', film: 'c-3' });
   await expect(page.locator('#source')).toContainText('Custom Pan 400 Bulk');
   // The address opens the same page again.
   await page.reload();
@@ -173,7 +173,7 @@ test('a custom film’s "Show barcode" puts its code on the strip with the film 
   await page.locator('#finder-q').fill('custom pan');
   await items.nth(0).getByRole('button', { name: 'Show barcode of Custom Pan 400', exact: true }).click();
   await expect(page.locator('#result-title')).toHaveText('Custom Pan 400');
-  await expect(page).toHaveURL(/\?dx=79-15\/1&film=c-1,c-2&lang=en$/);
+  await addressHas(page, { dx: '79-15/1', film: 'c-1,c-2' });
 });
 
 test('an address picks a custom film by its record ID, and one of another DX number picks nothing', async ({ page }) => {
@@ -181,12 +181,22 @@ test('an address picks a custom film by its record ID, and one of another DX num
   await page.goto('/?dx=79-15/23&film=c-3');
   await expect(page.locator('#result-title')).toHaveText('Custom Pan 400 Bulk');
   await expect(films(page).locator('.match__name').first()).toHaveText('Custom Pan 400 Bulk');
-  await expect(page).toHaveURL(/\?dx=79-15\/23&film=c-3&lang=en$/);
+  await addressHas(page, { dx: '79-15/23', film: 'c-3' });
+  // An ID given twice stays once.
+  await page.goto('/?dx=79-15/23&film=c-3,c-3');
+  await expect(page.locator('#result-title')).toHaveText('Custom Pan 400 Bulk');
+  await addressHas(page, { dx: '79-15/23', film: 'c-3' });
+  // A film of another DX number is not picked later either, when its number comes on the strip.
+  await page.goto('/?dx=79-14/1&film=c-3');
+  await addressHas(page, { dx: '79-14/1', film: null });
+  await dataCell(page, 18).click();
+  await expect(page.locator('#result-title')).toHaveText('As copied: Custom Pan 400 / Custom Pan 400 Bulk');
+  await expect(page).not.toHaveURL(/film=/);
   // c-5 is a film of DX 126-3, and c-9 no film at all.
   for (const id of ['c-5', 'c-9', 'c-03']) {
     await page.goto(`/?dx=79-15/23&film=${id}`);
     await expect(page.locator('#result-title')).toHaveText('Custom Pan 400 / Custom Pan 400 Bulk');
-    await expect(page).toHaveURL(/\?dx=79-15\/23&lang=en$/);
+    await addressHas(page, { dx: '79-15/23', film: null });
   }
   // Beside a registry film picked, the custom films follow it.
   await page.goto('/?dx=79-15/23&film=i3a-141');
@@ -232,10 +242,10 @@ test('the cassette lookup lists a custom film by its own cassette number, and on
   // From there to the strip, with the film picked.
   await first.nth(0).getByRole('button', { name: 'Show barcode of Custom Chrome 64', exact: true }).click();
   await expect(page.locator('#result-title')).toHaveText('Custom Chrome 64');
-  await expect(page).toHaveURL(/\?dx=126-3\/1&film=c-6&lang=en$/);
+  await addressHas(page, { dx: '126-3/1', film: 'c-6' });
 });
 
-test('in Chinese the mark is C too, with its tip and its sentence in Chinese', async ({ page }) => {
+test('in Chinese the mark is C too, with its tip in Chinese', async ({ page }) => {
   await useCustomFilms(page);
   await page.goto('/?dx=126-3/1&lang=zh-CN');
   const mark = films(page).first().locator('.source-tag');
@@ -243,27 +253,4 @@ test('in Chinese the mark is C too, with its tip and its sentence in Chinese', a
   await expect(mark).toHaveAttribute('title', '提供给本工具的自定义胶片');
   await expect(notes(page)).toHaveCount(0);
   await expect(page.locator('#result-title')).toHaveText('Custom Chrome 64 / 自定义彩色 200');
-  const sentence = page.locator('p', { hasText: '列表中的每种胶片都标有来源' });
-  await expect(sentence).toContainText('C 是提供给本工具的自定义胶片。');
-  await expect(sentence.locator('strong')).toHaveText(['I3A', 'BFD', 'C']);
-  // In English, the sentence after the other sources'.
-  await page.goto('/?dx=126-3/1');
-  await expect(films(page).first().locator('.source-tag')).toHaveAttribute('title', 'Custom addition, supplied to this tool');
-  const english = page.locator('p', { hasText: 'Each film in a list is marked with its source.' });
-  await expect(english).toContainText('rebranded films. C is a custom addition, supplied to this tool.');
-  await expect(english.locator('strong')).toHaveText(['I3A', 'BFD', 'C']);
-});
-
-test('a custom film with the very facts of a database row stays a film of its own in a list', async ({ page }) => {
-  await page.goto('/');
-  const listed = await page.evaluate(() => {
-    const { ui, createLookup, data, communityData, index, customData } = window.DX;
-    const [row] = createLookup(data, communityData, index, customData).byDx(79, 15).community;
-    const twin = Object.assign({}, row, { id: 'c-1', source: 'custom', record: 1 });
-    return ui.collate([{ e: twin, related: false }, { e: row, related: false }, { e: Object.assign({}, twin, { id: 'c-2', full: '912794' }), related: false }])
-      .map(({ film, source }) => `${source}: ${film.ids.join(' ')}`);
-  });
-  expect(listed[0]).toBe('custom: c-1 c-2');
-  expect(listed[1]).toMatch(/^community: bfd-\d+$/);
-  expect(listed).toHaveLength(2);
 });

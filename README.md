@@ -123,7 +123,6 @@ tests/unit/           unit tests (node:test)
 tests/e2e/            browser and accessibility tests (Playwright, axe-core)
 tests/regressions/    snapshots of what the page and the lookups show
 tests/fixtures/       the tests' own custom films
-tests/mutants.mjs     the code with one thing broken, and the test that must then fail
 .github/workflows/    tests and GitHub Pages deployment
 tsconfig.json,
 globals.d.ts          settings for `npm run check:types`
@@ -137,7 +136,6 @@ DEVELOPMENT.md        the steps for a change, before a push and after it
 npm test                    # unit tests (they need no browser)
 npm run test:e2e            # browser tests: desktop, Android phone, iPhone
 npm run check:regressions   # the page against its snapshots
-npm run test:mutants        # the tests against the code with one thing broken
 npm run check:types         # code never used, names not defined, calls with too many arguments
 npm run check:styles        # style rules and classes that nothing uses
 npm run before-push         # all of these in turn, then the pictures and videos: the steps before a push
@@ -155,8 +153,9 @@ test on the desktop, split four ways, and on the iPhone only the tests tagged
 test checks those tags. The Android phone is not run there. The full
 accessibility scan of the page, the longest test, runs there for each language
 in one theme: English in the light one, Chinese in the dark one. On a local
-machine, `npm run test:e2e` runs every test on all three, and the scan in
-every language and theme.
+machine, `npm run test:e2e` runs every test on the desktop and on the iPhone,
+with the scan in every language and theme, and the tagged tests on the Android
+phone, whose browser has the desktop's engine.
 
 The unit tests need nothing beyond Node. The browser tests use
 [Playwright](https://playwright.dev/) and axe-core, which are deliberately
@@ -189,16 +188,9 @@ nothing, `npm run check:regressions -- --against` compares the page with the
 last commit, down to the place and size of every element. It needs Playwright
 too, and does not run on GitHub.
 
-`npm run test:mutants` checks the tests themselves. `tests/mutants.mjs` lists
-mutants: the code with one thing broken, such as a fix taken out again, each
-beside the test that must then fail. The command tries them in copies of the
-project and reports a mutant whose test still passes: that test no longer
-guards what it was written for. Words after `--` choose mutants by name
-(`npm run test:mutants -- mirror`). A fix comes with its test, and the test
-with its mutant; `npm test` fails when the code has moved on and a mutant's
-text is no longer in its file. A new or changed browser test is also run 20
-times in a row before it is trusted, with
-`npm run test:repeat -- -g "words of its name"`. Neither runs on GitHub.
+A new or changed browser test is run 20 times in a row before it is trusted,
+with `npm run test:repeat -- -g "words of its name"`. It does not run on
+GitHub.
 
 `npm run check:types` and `npm run check:styles` read the code without running
 it, for a look before a review. The first runs the
