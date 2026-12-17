@@ -2297,12 +2297,6 @@ thead th {
   white-space: nowrap;
 }
 
-/* On the narrowest phones its headings wrap, so the table needs no sideways
-   scrolling, which keyboards couldn't do in it (it holds nothing to focus). */
-.frames-table thead th {
-  white-space: normal;
-}
-
 .products-table thead th {
   position: sticky;
   top: 0;

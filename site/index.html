@@ -191,19 +191,6 @@
 
           <h3 data-i18n>Frame numbers</h3>
           <p data-i18n>The 31-cell layout, patented by Kodak in 1990, adds a frame number. The code is printed twice per frame, once at the frame (<code>23</code>) and once halfway to the next (<code>23A</code>), so a notch punched by a printing machine never removes every code. The number printed just before a barcode, to its left when reading, is the number it carries. Before frame 0 the numbers count down: <code>00</code> is stored as 63, <code>X</code> as 62 and <code>XX</code> as 61, so Kodak rolls for example run <code>X</code>, <code>XA</code>, <code>00</code>, <code>00A</code>, <code>0</code>.</p>
-          <div class="table-scroll">
-            <table class="frames-table">
-              <caption data-i18n>Printed label and the value in the frame field (cells 19–24)</caption>
-              <thead><tr><th scope="col" data-i18n>Printed</th><th scope="col" data-i18n>Frame field</th><th scope="col" data-i18n>A cell</th><th scope="col" data-i18n>Also printed as</th></tr></thead>
-              <tbody>
-                <tr><td>XX / XXA</td><td>61</td><td data-i18n>empty / bar</td><td></td></tr>
-                <tr><td>X / XA</td><td>62</td><td data-i18n>empty / bar</td><td>S</td></tr>
-                <tr><td>00 / 00A</td><td>63</td><td data-i18n>empty / bar</td><td>K</td></tr>
-                <tr><td>0 / 0A</td><td>0</td><td data-i18n>empty / bar</td><td>F</td></tr>
-                <tr><td>1–60</td><td data-i18n>the same number</td><td data-i18n>empty / bar</td><td></td></tr>
-              </tbody>
-            </table>
-          </div>
           <p data-i18n>Edge numbers are exposed at the factory, so they rarely line up exactly with the pictures or a camera’s counter.</p>
 
           <h3 data-i18n>Older film</h3>

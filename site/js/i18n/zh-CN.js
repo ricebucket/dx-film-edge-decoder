@@ -651,20 +651,6 @@
       "画幅号",
     "The 31-cell layout, patented by Kodak in 1990, adds a frame number. The code is printed twice per frame, once at the frame (<code>23</code>) and once halfway to the next (<code>23A</code>), so a notch punched by a printing machine never removes every code. The number printed just before a barcode, to its left when reading, is the number it carries. Before frame 0 the numbers count down: <code>00</code> is stored as 63, <code>X</code> as 62 and <code>XX</code> as 61, so Kodak rolls for example run <code>X</code>, <code>XA</code>, <code>00</code>, <code>00A</code>, <code>0</code>.":
       "31 位条码由柯达在 1990 年取得专利，加入了画幅号。条码每个画幅印两次：一次在该画幅处（<code>23</code>），一次在到下一画幅的半途（<code>23A</code>），所以印片机打的缺口不会把所有条码都破坏掉。紧挨在条码前面（阅读时在它左边）的数字，就是它所带的画幅号。在画幅 0 之前，画幅号往回倒数：<code>00</code> 存为 63，<code>X</code> 存为 62，<code>XX</code> 存为 61，所以，例如柯达胶卷上依次是 <code>X</code>、<code>XA</code>、<code>00</code>、<code>00A</code>、<code>0</code>。",
-    "Printed label and the value in the frame field (cells 19–24)":
-      "片边印的画幅号与画幅号字段（第 19–24 位）中的值",
-    "Printed":
-      "片边印字",
-    "Frame field":
-      "画幅号字段",
-    "A cell":
-      "A 位",
-    "Also printed as":
-      "也印作",
-    "empty / bar":
-      "空 / 条",
-    "the same number":
-      "相同的数字",
     "Edge numbers are exposed at the factory, so they rarely line up exactly with the pictures or a camera’s counter.":
       "片边上的画幅号在工厂里曝光，所以很少正好对准照片或相机的计数器。",
     "Older film":

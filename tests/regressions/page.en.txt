@@ -181,13 +181,6 @@ The DX number
 Part 1 and Part 2 together form the film’s DX number, written like 79-15. Part 1 numbers were assigned to manufacturers by their industry association (NAPM, then PIMA, then I3A), and each manufacturer used Part 2 to tell its products apart. The cassette usually carries the same number: the middle four digits of its barcode are 16 × Part 1 + Part 2, so 79-15 becomes 1279. A maker may also add 128, 256 or 384 to Part 1 on the cassette alone, so a few cassettes carry a number that cannot appear on the film edge.
 Frame numbers
 The 31-cell layout, patented by Kodak in 1990, adds a frame number. The code is printed twice per frame, once at the frame (23) and once halfway to the next (23A), so a notch punched by a printing machine never removes every code. The number printed just before a barcode, to its left when reading, is the number it carries. Before frame 0 the numbers count down: 00 is stored as 63, X as 62 and XX as 61, so Kodak rolls for example run X, XA, 00, 00A, 0.
-Printed label and the value in the frame field (cells 19–24)
-Printed Frame field A cell Also printed as
-XX / XXA 61 empty / bar
-X / XA 62 empty / bar S
-00 / 00A 63 empty / bar K
-0 / 0A 0 empty / bar F
-1–60 the same number empty / bar
 Edge numbers are exposed at the factory, so they rarely line up exactly with the pictures or a camera’s counter.
 Older film
 The original code is shorter: 23 cells, with 7 thin bars in the top row instead of 11, and no frame number. Choose 7 thin bars before copying one; otherwise the decoder points this out and offers to switch.

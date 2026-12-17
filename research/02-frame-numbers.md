@@ -80,13 +80,13 @@ the numbers beyond 36A, the longest standard roll, for possible future use
 (§7.2.1.5). The alternative labels S, K and F are
 documented only by Zint; which films print them was not found.
 
-| Printed | Frame field | Half-frame flag |
+| Printed | Frame field | Alternative label in Zint |
 |---|---|---|
-| XX / XXA | 61 | 0 / 1 |
-| X / XA | 62 | 0 / 1 |
-| 00 / 00A | 63 | 0 / 1 |
-| 0 / 0A | 0 | 0 / 1 |
-| 1–60 (and A) | same number | 0 / 1 |
+| XX / XXA | 61 | |
+| X / XA | 62 | S |
+| 00 / 00A | 63 | K |
+| 0 / 0A | 0 | F |
+| 1–60 (and A) | same number | |
 
 ## Edge numbers are not camera frames
 

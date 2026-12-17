@@ -860,7 +860,7 @@ test('the strip fits a 1024 or 1110 px window; in a narrower one, a line under i
   await expect(line).toHaveText('Scroll sideways to see the whole strip.');
 });
 
-test('the header keeps its section links on one row at any width, and a 320 px screen needs no sideways scrolling in the frames table', async ({ page, isMobile }) => {
+test('the header keeps its section links on one row at any width', async ({ page, isMobile }) => {
   test.skip(isMobile, 'window widths are set on the desktop');
   await page.goto('/');
   for (const width of [920, 952, 961, 1024]) {
@@ -868,10 +868,6 @@ test('the header keeps its section links on one row at any width, and a 320 px s
     const rows = await page.locator('.site-nav a').evaluateAll((links) => new Set(links.map((a) => Math.round(a.getBoundingClientRect().top))).size);
     expect(rows, `${width} px`).toBe(1);
   }
-  // The frames table holds nothing to focus, so keyboards couldn't scroll it.
-  await page.setViewportSize({ width: 320, height: 700 });
-  const over = await page.locator('.frames-table').evaluate((table) => table.parentElement.scrollWidth - table.parentElement.clientWidth);
-  expect(over).toBeLessThanOrEqual(0);
 });
 
 test('with the scrollbars desktops show, the header keeps its section links on one row, and the strip fits from 1024 px', async ({ browserName, isMobile, baseURL }) => {

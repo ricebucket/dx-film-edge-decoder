@@ -387,34 +387,6 @@ test('"7 thin bars" in the text chooses that layout and shows when it is chosen'
   await expect(layout.getByRole('button', { name: '7 thin bars' })).toHaveAttribute('aria-pressed', 'true');
 });
 
-test('the table of printed frame labels agrees with the decoder for every value 0–63 (GB/T 9185-2003, Table 5)', async ({ page }) => {
-  await page.goto('/');
-  const problems = await page.locator('.frames-table tbody tr').evaluateAll((rows) => {
-    const codec = window.DX.codec;
-    const found = [];
-    const seen = [];
-    for (const row of rows) {
-      const [printed, value, , alias] = [...row.cells].map((td) => td.textContent.trim());
-      const range = /^(\d+)–(\d+)$/.exec(printed);
-      if (range) {
-        for (let n = Number(range[1]); n <= Number(range[2]); n++) {
-          if (codec.frameLabel(n, false) !== String(n)) found.push(`${n} is printed ${codec.frameLabel(n, false)}`);
-          seen.push(n);
-        }
-        continue;
-      }
-      const n = Number(value);
-      if (printed !== `${codec.frameLabel(n, false)} / ${codec.frameLabel(n, true)}`) found.push(`${n} is not printed ${printed}`);
-      if (alias && !codec.frameAliases(n, false).includes(alias)) found.push(`${n} is not printed ${alias}`);
-      seen.push(n);
-    }
-    seen.sort((a, b) => a - b);
-    if (seen.join() !== Array.from({ length: 64 }, (_, n) => n).join()) found.push(`values listed: ${seen.join()}`);
-    return found;
-  });
-  expect(problems).toEqual([]);
-});
-
 test('"Mirror" in the steps works the Mirror button and shows when it is on', { tag: '@phone' }, async ({ page, isMobile }) => {
   await page.goto('/');
   if (isMobile) await page.getByRole('button', { name: 'How to copy the bars' }).click();
