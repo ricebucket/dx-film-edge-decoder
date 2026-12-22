@@ -7,7 +7,7 @@
  */
 (function (root) {
   'use strict';
-  const data = {"build":"","rows":[[1,40,2,"Konica SR-G 100","Konica","","23-cell DX edge code",-1,"1994?","1995?","China",""]]};
+  const data = {"build":"","rows":[[1,40,2,"Konica SR-G 100","Konica","","23-cell DX edge code",-1,"1994?","1995?","China",""],[2,82,14,"Kodak VR 100-4","Kodak","","31-cell DX edge code",-1,"1995","","USA",""]]};
   if (typeof module === 'object' && module.exports) module.exports = data;
   else (root.DX = root.DX || {}).customData = data;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
